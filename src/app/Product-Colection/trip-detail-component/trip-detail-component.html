@@ -228,6 +228,16 @@
                 <strong>{{ trip.senderPhone || trip.personalNumber || '—' }}</strong>
               </div>
             </div>
+
+            <!-- 👤 მძღოლის პროფილი (ყველას ეჩვენება) -->
+            <button
+              type="button"
+              class="action-btn outline-btn"
+              *ngIf="recipientIdSafe"
+              (click)="openProfile()">
+              <span class="btn-icon">👤</span>
+              <span>მძღოლის პროფილი</span>
+            </button>
           </div>
 
           <!-- ACCEPTED ORDERS -->
@@ -375,6 +385,16 @@
     </div>
   </div>
 </div>
+
+<!-- =========================================================
+     👤 DRIVER PROFILE MODAL
+     ========================================================= -->
+<app-user-profile-modal
+  *ngIf="isProfileOpen && recipientIdSafe"
+  [userId]="recipientIdSafe"
+  role="driver"
+  (close)="closeProfile()">
+</app-user-profile-modal>
 
 <!-- =========================================================
      CHAT PORTAL (body-ში გავა)

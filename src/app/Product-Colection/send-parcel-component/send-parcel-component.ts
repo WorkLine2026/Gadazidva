@@ -396,7 +396,7 @@ export class SendParcelComponent implements OnInit {
 
   if (res.success) {
     this.stepData.requestId = res.requestId || res.data?._id || 'უცნობი';
-    this.successMessage = 'განცხადება წარმატებით დაიქვიათ!';
+    this.successMessage = 'განცხადება წარმატებით დაიდო!';
     this.currentStep = 'success';
 
     // ✅ Meta Pixel: ამანათის განცხადება წარმატებით შეიქმნა

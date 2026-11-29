@@ -12,6 +12,8 @@ import { ParcelService, ParcelRequest, AcceptedShipping, DriverTrip } from '../.
 import { SmsVerificationService } from '../../services/smsverifikation.service';
 import { ChatModalImprovedComponent } from '../../chat/chat-modal-component/chat-modal-component';
 import { SeoService } from '../../services/seo.service'; // ⬅️ SEO — დააზუსტე გზა შენი ფოლდერების მიხედვით
+import { UserProfileModalComponent } from '../../profile-component/user-profile-modal-component/user-profile-modal-component'; 
+ // 👤 პროფილი
 
 
 type RequestStatus = 'pending' | 'accepted' | 'in-transit' | 'delivered';
@@ -29,7 +31,7 @@ interface UnifiedRequest {
 @Component({
   selector: 'app-request-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, ChatModalImprovedComponent],
+  imports: [CommonModule, FormsModule, ChatModalImprovedComponent, UserProfileModalComponent],
   templateUrl: './request-detail-component.html',
   styleUrls: ['./request-detail-component.scss']
 })
@@ -42,6 +44,9 @@ export class RequestDetailComponent implements OnInit, OnDestroy {
 
   isChatOpen = false;
   currentUserId = '';
+
+  // 👤 გამგზავნის პროფილის მოდალი
+  isProfileOpen = false;
 
   lightboxOpen = false;
   lightboxIndex = 0;
@@ -175,6 +180,24 @@ export class RequestDetailComponent implements OnInit, OnDestroy {
 
     return recipientId === currentId && recipientId !== '';
   }
+
+  // ===================== 👤 PROFILE MODAL =====================
+
+  openProfile(): void {
+    this.isProfileOpen = true;
+    if (this.isBrowser) {
+      document.body.style.overflow = 'hidden';
+    }
+  }
+
+  closeProfile(): void {
+    this.isProfileOpen = false;
+    if (this.isBrowser) {
+      document.body.style.overflow = '';
+    }
+  }
+
+  // ===================== CHAT =====================
 
   openChat(): void {
     if (!this.isAuthenticated) {
@@ -379,7 +402,7 @@ export class RequestDetailComponent implements OnInit, OnDestroy {
       });
   }
 
-  // ⬅️ SEO — ახალი მეთოდი: აყენებს title/description/OG/JSON-LD მარშრუტის მიხედვით
+  // ⬅️ SEO — აყენებს title/description/OG/JSON-LD მარშრუტის მიხედვით
   private setSeoForRequest(request: ParcelRequest): void {
     const from = request.from || '';
     const to = request.to || '';

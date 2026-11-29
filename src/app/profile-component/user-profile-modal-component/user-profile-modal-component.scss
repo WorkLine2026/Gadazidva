@@ -1,0 +1,90 @@
+.upm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.upm-card {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 24px;
+  padding: 28px 22px 22px;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.25);
+  animation: upm-pop 0.22s ease-out;
+}
+
+@keyframes upm-pop {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+  to   { opacity: 1; transform: none; }
+}
+
+.upm-close {
+  position: absolute; top: 12px; right: 12px;
+  width: 34px; height: 34px; border: 0; border-radius: 50%;
+  background: #f1f5f9; cursor: pointer; font-size: 14px;
+}
+
+.upm-state { text-align: center; padding: 40px 0; color: #64748b; }
+.upm-state-icon { font-size: 36px; margin-bottom: 8px; }
+.upm-spinner {
+  width: 36px; height: 36px; margin: 0 auto 12px;
+  border: 3px solid #e2e8f0; border-top-color: #f97316;
+  border-radius: 50%; animation: upm-spin 0.8s linear infinite;
+}
+@keyframes upm-spin { to { transform: rotate(360deg); } }
+
+.upm-head {
+  display: flex; align-items: center; gap: 14px; margin-bottom: 18px;
+  h2 { margin: 0 0 4px; font-size: 20px; }
+}
+.upm-avatar {
+  width: 60px; height: 60px; border-radius: 50%;
+  background: linear-gradient(135deg, #f97316, #fb923c);
+  color: #fff; font-size: 26px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+.upm-role {
+  display: inline-block; font-size: 12px; font-weight: 600;
+  background: #eff6ff; color: #2563eb; padding: 3px 10px; border-radius: 999px;
+}
+.upm-verified { display: block; margin-top: 4px; font-size: 12px; color: #10b981; }
+
+.upm-rating {
+  display: flex; align-items: center; gap: 14px;
+  background: #fff7ed; border-radius: 16px; padding: 14px 16px; margin-bottom: 14px;
+}
+.upm-rating-value { font-size: 34px; font-weight: 800; color: #ea580c; }
+.upm-stars {
+  font-size: 20px; color: #cbd5e1; letter-spacing: 2px;
+  .filled { color: #f59e0b; }
+  &.small { font-size: 14px; }
+}
+
+.upm-stats {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 10px; margin-bottom: 18px;
+}
+.upm-stat {
+  background: #f8fafc; border-radius: 14px; padding: 12px 6px; text-align: center;
+  strong { display: block; font-size: 18px; color: #0f172a; }
+  span { font-size: 11px; color: #64748b; }
+}
+
+.upm-reviews h3 { font-size: 15px; margin: 0 0 10px; }
+.upm-empty { color: #94a3b8; font-size: 14px; }
+.upm-review {
+  border-top: 1px solid #f1f5f9; padding: 10px 0;
+  .upm-review-top { display: flex; justify-content: space-between; align-items: center; }
+  p { margin: 6px 0 4px; font-size: 14px; color: #334155; }
+  small { color: #94a3b8; font-size: 12px; }
+}

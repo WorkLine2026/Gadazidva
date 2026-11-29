@@ -155,11 +155,8 @@ export interface OfferResponse extends ApiResponse<PickupOffer> {}
 export interface OffersListResponse extends ApiResponse<PickupOffer[]> {
   offers?: PickupOffer[];
 }
-export interface OffersListResponse extends ApiResponse<PickupOffer[]> {
-  offers?: PickupOffer[];
-}
 
-// ⭐ ახალი — აქ ჩასვი
+// ⭐ რეიტინგები
 export interface RatingStats {
   ratingAvg: number;
   ratingCount: number;
@@ -167,6 +164,33 @@ export interface RatingStats {
 
 export interface RatingStatsResponse extends ApiResponse<RatingStats> {
   stats?: RatingStats;
+}
+
+// ============ 👤 PUBLIC PROFILE (საჯარო პროფილი) ============
+
+export interface PublicReview {
+  rating: number;
+  comment: string;
+  authorName: string;
+  createdAt: string;
+}
+
+export interface PublicRoleStats {
+  ratingAvg: number;
+  ratingCount: number;
+  completed: number;
+  reviews: PublicReview[];
+}
+
+export interface PublicProfile {
+  _id: string;
+  firstName: string;
+  lastInitial?: string;
+  phoneVerified: boolean;
+  carModel?: string;
+  memberSince?: string;
+  driver: PublicRoleStats;
+  sender: PublicRoleStats;
 }
 
 // ============ 📨 TRIP PICKUP REQUESTS (გამგზავნის მოთხოვნა კონკრეტულ მგზავრობაზე) ============
@@ -886,8 +910,7 @@ export class ParcelService {
     return `${price.toLocaleString('ka-GE')} ₾`;
   }
 
-
-    getMyTripPickupRequests(): Observable<TripPickupRequestsListResponse> {
+  getMyTripPickupRequests(): Observable<TripPickupRequestsListResponse> {
     try {
       this.ensureAuthenticated();
       return this.http.get<TripPickupRequestsListResponse>(
@@ -899,7 +922,7 @@ export class ParcelService {
     }
   }
 
-    deleteMyTripPickupRequest(requestId: string): Observable<ApiResponse<null>> {
+  deleteMyTripPickupRequest(requestId: string): Observable<ApiResponse<null>> {
     try {
       this.ensureAuthenticated();
       return this.http.delete<ApiResponse<null>>(
@@ -937,6 +960,7 @@ export class ParcelService {
       return throwError(() => err);
     }
   }
+
   submitOfferReview(offerId: string, rating: number, comment?: string): Observable<ApiResponse<null>> {
     try {
       this.ensureAuthenticated();
@@ -962,5 +986,17 @@ export class ParcelService {
     }
   }
 
+  // ============ 👤 PUBLIC PROFILE ============
+
+  /**
+   * ✅ PUBLIC - მომხმარებლის საჯარო პროფილი (რეიტინგი, მიწოდებები, შეფასებები).
+   * Backend: GET /api/users/:id/public-profile
+   * პასუხი: { success, data: PublicProfile }
+   */
+  getPublicProfile(userId: string): Observable<ApiResponse<PublicProfile>> {
+    return this.http.get<ApiResponse<PublicProfile>>(
+      `${environment.apiUrl}/users/${userId}/public-profile`
+    );
+  }
 
 }

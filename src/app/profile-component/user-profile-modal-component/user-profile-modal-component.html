@@ -1,0 +1,72 @@
+<div class="upm-overlay" (click)="close.emit()">
+  <div class="upm-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+
+    <button type="button" class="upm-close" (click)="close.emit()" aria-label="დახურვა">✕</button>
+
+    <div class="upm-state" *ngIf="isLoading">
+      <div class="upm-spinner"></div>
+      <p>პროფილი იტვირთება...</p>
+    </div>
+
+    <div class="upm-state" *ngIf="!isLoading && errorMessage">
+      <div class="upm-state-icon">⚠️</div>
+      <p>{{ errorMessage }}</p>
+    </div>
+
+    <ng-container *ngIf="!isLoading && profile && stats">
+
+      <div class="upm-head">
+        <div class="upm-avatar">{{ profile.firstName?.charAt(0) }}</div>
+        <div>
+          <h2>{{ profile.firstName }} {{ profile.lastInitial }}.</h2>
+          <span class="upm-role">{{ roleLabel }}</span>
+          <span class="upm-verified" *ngIf="profile.phoneVerified">✔ დადასტურებული ნომერი</span>
+        </div>
+      </div>
+
+      <div class="upm-rating">
+        <div class="upm-rating-value">
+          {{ stats.ratingCount ? (stats.ratingAvg | number:'1.1-1') : '—' }}
+        </div>
+        <div>
+          <div class="upm-stars">
+            <span *ngFor="let s of stars" [class.filled]="isStarFilled(s, stats.ratingAvg)">★</span>
+          </div>
+          <small>{{ stats.ratingCount }} შეფასება</small>
+        </div>
+      </div>
+
+      <div class="upm-stats">
+        <div class="upm-stat">
+          <strong>{{ stats.completed }}</strong>
+          <span>{{ completedLabel }}</span>
+        </div>
+        <div class="upm-stat">
+          <strong>{{ formatDate(profile.memberSince) }}</strong>
+          <span>რეგისტრაცია</span>
+        </div>
+        <div class="upm-stat" *ngIf="role === 'driver' && profile.carModel">
+          <strong>🚗</strong>
+          <span>{{ profile.carModel }}</span>
+        </div>
+      </div>
+
+      <div class="upm-reviews">
+        <h3>ბოლო შეფასებები</h3>
+        <p class="upm-empty" *ngIf="!stats.reviews.length">შეფასებები ჯერ არ არის</p>
+
+        <div class="upm-review" *ngFor="let r of stats.reviews">
+          <div class="upm-review-top">
+            <strong>{{ r.authorName }}</strong>
+            <span class="upm-stars small">
+              <span *ngFor="let s of stars" [class.filled]="s <= r.rating">★</span>
+            </span>
+          </div>
+          <p *ngIf="r.comment">{{ r.comment }}</p>
+          <small>{{ formatDate(r.createdAt) }}</small>
+        </div>
+      </div>
+
+    </ng-container>
+  </div>
+</div>

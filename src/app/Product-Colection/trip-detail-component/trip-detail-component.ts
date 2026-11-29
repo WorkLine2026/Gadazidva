@@ -12,11 +12,12 @@ import { ParcelService, DriverTrip } from '../../services/Parcel.service';
 import { SmsVerificationService } from '../../services/smsverifikation.service';
 import { ChatModalImprovedComponent } from '../../chat/chat-modal-component/chat-modal-component';
 import { SeoService } from '../../services/seo.service'; // ⬅️ SEO — დააზუსტე გზა
+import { UserProfileModalComponent } from '../../profile-component/user-profile-modal-component/user-profile-modal-component'; 
 
 @Component({
   selector: 'app-trip-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, ChatModalImprovedComponent],
+  imports: [CommonModule, FormsModule, ChatModalImprovedComponent, UserProfileModalComponent],
   templateUrl: './trip-detail-component.html',
   styleUrls: ['./trip-detail-component.scss']
 })
@@ -28,6 +29,9 @@ export class TripDetailComponent implements OnInit, OnDestroy {
 
   isChatOpen = false;
   currentUserId = '';
+
+  // 👤 მძღოლის პროფილის მოდალი
+  isProfileOpen = false;
 
   lightboxOpen = false;
   lightboxIndex = 0;
@@ -156,7 +160,7 @@ export class TripDetailComponent implements OnInit, OnDestroy {
       });
   }
 
-  // ⬅️ SEO — ახალი მეთოდი: აყენებს title/description/OG/JSON-LD მარშრუტის მიხედვით
+  // ⬅️ SEO — აყენებს title/description/OG/JSON-LD მარშრუტის მიხედვით
   private setSeoForTrip(trip: DriverTrip): void {
     const from = trip.from || '';
     const to = trip.to || '';
@@ -218,6 +222,24 @@ export class TripDetailComponent implements OnInit, OnDestroy {
     const currentId = String(this.currentUserId).trim().toLowerCase();
     return recipientId === currentId && recipientId !== '';
   }
+
+  // ===================== 👤 PROFILE MODAL =====================
+
+  openProfile(): void {
+    this.isProfileOpen = true;
+    if (this.isBrowser) {
+      document.body.style.overflow = 'hidden';
+    }
+  }
+
+  closeProfile(): void {
+    this.isProfileOpen = false;
+    if (this.isBrowser) {
+      document.body.style.overflow = '';
+    }
+  }
+
+  // ===================== CHAT =====================
 
   openChat(): void {
     if (!this.isAuthenticated) {

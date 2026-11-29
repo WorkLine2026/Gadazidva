@@ -831,6 +831,20 @@
 
             </div>
 
+
+            <!-- 👤 გამგზავნის პროფილი (ყველას ეჩვენება) -->
+            <button
+              type="button"
+              class="btn-status"
+              *ngIf="recipientIdSafe"
+              (click)="openProfile()">
+
+              <span>👤</span>
+
+              გამგზავნის პროფილი
+
+            </button>
+
           </div>
 
         </div>
@@ -1135,6 +1149,18 @@
     </div>
 
   </div>
+
+
+  <!-- =====================================================
+       👤 SENDER PROFILE MODAL
+       ===================================================== -->
+
+  <app-user-profile-modal
+    *ngIf="isProfileOpen && recipientIdSafe"
+    [userId]="recipientIdSafe"
+    role="sender"
+    (close)="closeProfile()">
+  </app-user-profile-modal>
 
 
   <!-- =====================================================
