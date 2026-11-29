@@ -232,7 +232,7 @@
             <!-- 👤 მძღოლის პროფილი (ყველას ეჩვენება) -->
             <button
               type="button"
-              class="action-btn outline-btn"
+              class="action-btn outline-btn profile-open-btn"
               *ngIf="recipientIdSafe"
               (click)="openProfile()">
               <span class="btn-icon">👤</span>
@@ -296,7 +296,11 @@
               <span>შეტყობინების მიწერა</span>
             </button>
 
-            <button type="button" class="action-btn outline-btn">
+            <button
+              type="button"
+              class="action-btn outline-btn"
+              (click)="sendEmail()"
+              [disabled]="!hasEmail()">
               <span class="btn-icon">✉</span>
               <span>იმეილით მიწერა</span>
             </button>
@@ -387,14 +391,23 @@
 </div>
 
 <!-- =========================================================
-     👤 DRIVER PROFILE MODAL
+     👤 DRIVER PROFILE MODAL (ზუსტად ეკრანის ცენტრში)
      ========================================================= -->
-<app-user-profile-modal
+<div
+  class="profile-modal-layer"
   *ngIf="isProfileOpen && recipientIdSafe"
-  [userId]="recipientIdSafe"
-  role="driver"
-  (close)="closeProfile()">
-</app-user-profile-modal>
+  role="dialog"
+  aria-modal="true"
+  aria-label="მძღოლის პროფილი"
+  (click)="closeProfile()">
+  <div class="profile-modal-center" (click)="$event.stopPropagation()">
+    <app-user-profile-modal
+      [userId]="recipientIdSafe"
+      role="driver"
+      (close)="closeProfile()">
+    </app-user-profile-modal>
+  </div>
+</div>
 
 <!-- =========================================================
      CHAT PORTAL (body-ში გავა)

@@ -695,6 +695,11 @@ $font: 'Noto Sans Georgian', 'BPG Nino Mtavruli', 'Segoe UI', system-ui, sans-se
   strong { display: block; margin-top: 2px; font-size: 20px; font-weight: 900; color: $navy; letter-spacing: 0.02em; }
 }
 
+.profile-open-btn {
+  width: 100%;
+  margin-top: 14px;
+}
+
 // -------------------------------------------------------------
 //  ORDERS SUMMARY
 // -------------------------------------------------------------
@@ -972,6 +977,102 @@ $font: 'Noto Sans Georgian', 'BPG Nino Mtavruli', 'Segoe UI', system-ui, sans-se
   color: #fff;
   font-size: 13px;
   font-weight: 700;
+}
+
+// -------------------------------------------------------------
+//  👤 DRIVER PROFILE MODAL — ზუსტად ეკრანის ცენტრში (მობილურზეც)
+//  სქემა: layer (fixed, მთელი ეკრანი, flex-center)
+//          └─ center (margin:auto → ცენტრში რჩება, გრძელი კონტენტი სქროლდება)
+//               └─ app-user-profile-modal
+// -------------------------------------------------------------
+.profile-modal-layer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;                 // მობილურის მისამართების ზოლის გათვალისწინებით
+  z-index: 1200;
+  display: flex;                  // margin:auto შვილისთვის = სრული ცენტრი
+  padding: 16px;
+  box-sizing: border-box;
+  overflow-y: auto;               // გრძელი პროფილი სქროლდება ფენაში
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  background: rgba(14, 22, 58, 0.65);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transform: translateZ(0);       // შიდა position:fixed ელემენტები ამ ფენას დაეყრდნოს
+  animation: profile-fade-in 0.22s ease-out;
+
+  @include mobile {
+    padding: 12px;
+  }
+}
+
+.profile-modal-center {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  margin: auto;                   // ← ვერტიკალური და ჰორიზონტალური ცენტრი
+  animation: profile-pop-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+// შიდა მოდალის საკუთარი overlay/პოზიციონირება გადაიფარება,
+// რომ ზემოთ ან ქვემოთ არ გაიწიოს და ფონი ორმაგად არ დაიფაროს
+:host ::ng-deep .profile-modal-center app-user-profile-modal {
+  display: block;
+  width: 100%;
+
+  > * {
+    position: static !important;
+    inset: auto !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    margin: 0 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    animation: none !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  // შიდა ბარათი — მომრგვალებული, ლამაზი ჩრდილით, ეკრანს არ აჭარბებს
+  > * > * {
+    max-width: 100%;
+    border-radius: $radius-lg;
+    box-shadow: 0 30px 80px rgba(14, 22, 58, 0.45);
+    overflow: hidden;
+
+    @include mobile {
+      border-radius: $radius-md;
+    }
+  }
+}
+
+@keyframes profile-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes profile-pop-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-modal-layer,
+  .profile-modal-center { animation: none; }
 }
 
 // -------------------------------------------------------------

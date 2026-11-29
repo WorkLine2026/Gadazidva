@@ -1,7 +1,7 @@
 import {
   Component, OnInit, OnDestroy, ChangeDetectorRef,
   ViewChild, TemplateRef, ViewContainerRef, EmbeddedViewRef,
-  Renderer2, PLATFORM_ID, Inject
+  Renderer2, PLATFORM_ID, Inject, HostListener
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
@@ -107,6 +107,27 @@ export class TripDetailComponent implements OnInit, OnDestroy {
     document.body.style.position = '';
     document.body.style.width = '';
     document.body.style.top = '';
+  }
+
+  // ===================== ⌨️ KEYBOARD =====================
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.lightboxOpen) {
+      this.closeLightbox();
+    } else if (this.isProfileOpen) {
+      this.closeProfile();
+    }
+  }
+
+  @HostListener('document:keydown.arrowright')
+  onArrowRight(): void {
+    if (this.lightboxOpen) this.nextImage();
+  }
+
+  @HostListener('document:keydown.arrowleft')
+  onArrowLeft(): void {
+    if (this.lightboxOpen) this.prevImage();
   }
 
   private loadTrip(tripId: string): void {
