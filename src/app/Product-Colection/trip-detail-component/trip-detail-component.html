@@ -391,23 +391,25 @@
 </div>
 
 <!-- =========================================================
-     👤 DRIVER PROFILE MODAL (ზუსტად ეკრანის ცენტრში)
+     👤 DRIVER PROFILE MODAL — body-ში გადადის (ისევე როგორც ჩატი),
+     ამიტომ ზუსტად ხილვადი ეკრანის ცენტრში იხსნება და სქროლზე არ არის დამოკიდებული
      ========================================================= -->
-<div
-  class="profile-modal-layer"
-  *ngIf="isProfileOpen && recipientIdSafe"
-  role="dialog"
-  aria-modal="true"
-  aria-label="მძღოლის პროფილი"
-  (click)="closeProfile()">
-  <div class="profile-modal-center" (click)="$event.stopPropagation()">
-    <app-user-profile-modal
-      [userId]="recipientIdSafe"
-      role="driver"
-      (close)="closeProfile()">
-    </app-user-profile-modal>
+<ng-template #profilePortal>
+  <div
+    class="profile-modal-layer"
+    role="dialog"
+    aria-modal="true"
+    aria-label="მძღოლის პროფილი"
+    (click)="closeProfile()">
+    <div class="profile-modal-center" (click)="$event.stopPropagation()">
+      <app-user-profile-modal
+        [userId]="recipientIdSafe"
+        role="driver"
+        (close)="closeProfile()">
+      </app-user-profile-modal>
+    </div>
   </div>
-</div>
+</ng-template>
 
 <!-- =========================================================
      CHAT PORTAL (body-ში გავა)

@@ -1013,6 +1013,7 @@ $font: 'Noto Sans Georgian', 'BPG Nino Mtavruli', 'Segoe UI', system-ui, sans-se
 .profile-modal-center {
   position: relative;
   width: 100%;
+  box-sizing: border-box;
   max-width: 560px;
   margin: auto;                   // ← ვერტიკალური და ჰორიზონტალური ცენტრი
   animation: profile-pop-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2);
@@ -1020,7 +1021,8 @@ $font: 'Noto Sans Georgian', 'BPG Nino Mtavruli', 'Segoe UI', system-ui, sans-se
 
 // შიდა მოდალის საკუთარი overlay/პოზიციონირება გადაიფარება,
 // რომ ზემოთ ან ქვემოთ არ გაიწიოს და ფონი ორმაგად არ დაიფაროს
-:host ::ng-deep .profile-modal-center app-user-profile-modal {
+// :host-ის გარეშე, რადგან მოდალი body-ში გადაქვს (portal)
+::ng-deep .profile-modal-center app-user-profile-modal {
   display: block;
   width: 100%;
 

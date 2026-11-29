@@ -1,7 +1,7 @@
 import {
   Component, OnInit, OnDestroy, ChangeDetectorRef,
   ViewChild, TemplateRef, ViewContainerRef, EmbeddedViewRef,
-  Renderer2, PLATFORM_ID, Inject
+  Renderer2, PLATFORM_ID, Inject, HostListener
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
@@ -58,6 +58,9 @@ export class RequestDetailComponent implements OnInit, OnDestroy {
 
   @ViewChild('chatPortal') chatPortalTemplate!: TemplateRef<any>;
   private chatPortalView: EmbeddedViewRef<any> | null = null;
+
+  @ViewChild('profilePortal') profilePortalTemplate!: TemplateRef<any>;
+  private profilePortalView: EmbeddedViewRef<any> | null = null;
 
   private isBrowser: boolean;
 
@@ -121,6 +124,7 @@ export class RequestDetailComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
 
     this.unmountChatFromBody();
+    this.unmountProfileFromBody();
 
     if (!this.isBrowser) {
       return;
@@ -135,6 +139,27 @@ export class RequestDetailComponent implements OnInit, OnDestroy {
     document.body.style.position = '';
     document.body.style.width = '';
     document.body.style.top = '';
+  }
+
+  // ===================== ⌨️ KEYBOARD =====================
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.lightboxOpen) {
+      this.closeLightbox();
+    } else if (this.isProfileOpen) {
+      this.closeProfile();
+    }
+  }
+
+  @HostListener('document:keydown.arrowright')
+  onArrowRight(): void {
+    if (this.lightboxOpen) this.nextImage();
+  }
+
+  @HostListener('document:keydown.arrowleft')
+  onArrowLeft(): void {
+    if (this.lightboxOpen) this.prevImage();
   }
 
   onRefresh(done: () => void): void {
@@ -184,17 +209,47 @@ export class RequestDetailComponent implements OnInit, OnDestroy {
   // ===================== 👤 PROFILE MODAL =====================
 
   openProfile(): void {
+    if (!this.recipientIdSafe) return;
+
     this.isProfileOpen = true;
     if (this.isBrowser) {
       document.body.style.overflow = 'hidden';
     }
+
+    this.cdr.detectChanges();
+    this.mountProfileToBody();
   }
 
   closeProfile(): void {
     this.isProfileOpen = false;
-    if (this.isBrowser) {
+    this.unmountProfileFromBody();
+
+    if (this.isBrowser && !this.isChatOpen) {
       document.body.style.overflow = '';
     }
+
+    this.cdr.detectChanges();
+  }
+
+  // მოდალს body-ში ვიტანთ (როგორც ჩატს), რომ არც ერთმა მშობელმა
+  // (transform/overflow/route-ანიმაცია) fixed პოზიცია არ გადაწიოს
+  private mountProfileToBody(): void {
+    if (!this.isBrowser) return;
+    if (this.profilePortalView || !this.profilePortalTemplate) return;
+
+    this.profilePortalView = this.vcRef.createEmbeddedView(this.profilePortalTemplate);
+    this.profilePortalView.detectChanges();
+
+    this.profilePortalView.rootNodes.forEach((node: Node) => {
+      this.renderer.appendChild(document.body, node);
+    });
+  }
+
+  private unmountProfileFromBody(): void {
+    if (!this.profilePortalView) return;
+
+    this.profilePortalView.destroy();
+    this.profilePortalView = null;
   }
 
   // ===================== CHAT =====================

@@ -41,6 +41,9 @@ export class TripDetailComponent implements OnInit, OnDestroy {
 
   @ViewChild('chatPortal') chatPortalTemplate!: TemplateRef<any>;
   private chatPortalView: EmbeddedViewRef<any> | null = null;
+
+  @ViewChild('profilePortal') profilePortalTemplate!: TemplateRef<any>;
+  private profilePortalView: EmbeddedViewRef<any> | null = null;
   private viewportResizeHandler = () => this.updateChatViewportHeight();
 
   private isBrowser: boolean;
@@ -94,6 +97,7 @@ export class TripDetailComponent implements OnInit, OnDestroy {
     this.destroy$.next();
     this.destroy$.complete();
     this.unmountChatFromBody();
+    this.unmountProfileFromBody();
 
     if (!this.isBrowser) {
       return;
@@ -247,17 +251,47 @@ export class TripDetailComponent implements OnInit, OnDestroy {
   // ===================== 👤 PROFILE MODAL =====================
 
   openProfile(): void {
+    if (!this.recipientIdSafe) return;
+
     this.isProfileOpen = true;
     if (this.isBrowser) {
       document.body.style.overflow = 'hidden';
     }
+
+    this.cdr.detectChanges();
+    this.mountProfileToBody();
   }
 
   closeProfile(): void {
     this.isProfileOpen = false;
-    if (this.isBrowser) {
+    this.unmountProfileFromBody();
+
+    if (this.isBrowser && !this.isChatOpen) {
       document.body.style.overflow = '';
     }
+
+    this.cdr.detectChanges();
+  }
+
+  // მოდალს body-ში ვიტანთ (როგორც ჩატს), რომ არც ერთმა მშობელმა
+  // (transform/overflow/route-ანიმაცია) fixed პოზიცია არ გადაწიოს
+  private mountProfileToBody(): void {
+    if (!this.isBrowser) return;
+    if (this.profilePortalView || !this.profilePortalTemplate) return;
+
+    this.profilePortalView = this.vcRef.createEmbeddedView(this.profilePortalTemplate);
+    this.profilePortalView.detectChanges();
+
+    this.profilePortalView.rootNodes.forEach((node: Node) => {
+      this.renderer.appendChild(document.body, node);
+    });
+  }
+
+  private unmountProfileFromBody(): void {
+    if (!this.profilePortalView) return;
+
+    this.profilePortalView.destroy();
+    this.profilePortalView = null;
   }
 
   // ===================== CHAT =====================
