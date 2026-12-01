@@ -99,10 +99,22 @@ export class SendParcelComponent implements OnInit {
     const value = this.detailsForm.get('from')!.value || '';
     this.filteredFromCities = this.filterCities(value);
     this.showFromDropdown = true;
+    // ✅ მეორე სია არ უნდა დარჩეს ღია
+    this.showToDropdown = false;
+  }
+
+  // ✅ ფოკუსის დაკარგვისას სია იხურება. არჩევა mousedown-ზე ხდება (preventDefault-ით),
+  // ამიტომ blur ქალაქზე დაჭერისას საერთოდ არ გამოიძახება
+  onFromBlur(): void {
+    this.showFromDropdown = false;
+    this.detailsForm.get('from')!.markAsTouched();
   }
 
   selectFromCity(city: string): void {
-    this.detailsForm.get('from')!.setValue(city);
+    const control = this.detailsForm.get('from')!;
+    control.setValue(city);
+    control.markAsDirty();
+    control.markAsTouched();
     this.showFromDropdown = false;
   }
 
@@ -119,10 +131,19 @@ export class SendParcelComponent implements OnInit {
     const value = this.detailsForm.get('to')!.value || '';
     this.filteredToCities = this.filterCities(value);
     this.showToDropdown = true;
+    this.showFromDropdown = false;
+  }
+
+  onToBlur(): void {
+    this.showToDropdown = false;
+    this.detailsForm.get('to')!.markAsTouched();
   }
 
   selectToCity(city: string): void {
-    this.detailsForm.get('to')!.setValue(city);
+    const control = this.detailsForm.get('to')!;
+    control.setValue(city);
+    control.markAsDirty();
+    control.markAsTouched();
     this.showToDropdown = false;
   }
 
@@ -391,22 +412,22 @@ export class SendParcelComponent implements OnInit {
       : this.stepData.parcelDetails;
 
     this.parcelService.createParcelRequest(payload).subscribe({
-   next: (res) => {
-  this.isSaving = false;
+      next: (res) => {
+        this.isSaving = false;
 
-  if (res.success) {
-    this.stepData.requestId = res.requestId || res.data?._id || 'უცნობი';
-    this.successMessage = 'განცხადება წარმატებით დაიდო!';
-    this.currentStep = 'success';
+        if (res.success) {
+          this.stepData.requestId = res.requestId || res.data?._id || 'უცნობი';
+          this.successMessage = 'განცხადება წარმატებით დაიდო!';
+          this.currentStep = 'success';
 
-    // ✅ Meta Pixel: ამანათის განცხადება წარმატებით შეიქმნა
-    this.pixel.track('Lead', { content_name: 'parcel_request' });
-  } else {
-    this.errorMessage = res.message || 'განცხადება ვერ დამატდა';
-  }
+          // ✅ Meta Pixel: ამანათის განცხადება წარმატებით შეიქმნა
+          this.pixel.track('Lead', { content_name: 'parcel_request' });
+        } else {
+          this.errorMessage = res.message || 'განცხადება ვერ დამატდა';
+        }
 
-  this.cdr.detectChanges();
-},
+        this.cdr.detectChanges();
+      },
       error: (err) => {
         this.isSaving = false;
         this.errorMessage = err.error?.message || 'შეცდომა: განცხადება ვერ დამატდა. გთხოვთ, სცადეთ ხელახლა';
@@ -446,7 +467,7 @@ export class SendParcelComponent implements OnInit {
     this.cdr.detectChanges();
   }
 
-  // ✅ განახლებული: finishAndReturn() - state-ით ProfileComponent-ზე
+  // ✅ finishAndReturn() - state-ით ProfileComponent-ზე
   finishAndReturn(): void {
     // გამგზავნის განცხადების მონაცემების გადაწერა ProfileComponent-ზე state-ით
     if (this.stepData.parcelDetails && this.stepData.requestId) {

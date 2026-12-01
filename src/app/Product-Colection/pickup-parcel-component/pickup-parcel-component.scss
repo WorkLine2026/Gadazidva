@@ -1,6 +1,6 @@
 // =====================================================
 // განცხადების დამატების გვერდი — ნარინჯისფერი + მუქი ლურჯი
-// კლასების სახელები HTML-ის იდენტურია, HTML-ის შეცვლა არ სჭირდება
+// კლასების სახელები HTML-ის იდენტურია
 // =====================================================
 
 :host {
@@ -379,8 +379,10 @@ input[type='number'] {
 .autocomplete-wrapper {
   z-index: 5;
 
-  &:focus-within {
-    z-index: 20;
+  // ✅ ღია სიის მქონე ველი ყოველთვის ზემოთაა, ფოკუსის მიუხედავად
+  &:focus-within,
+  &.dropdown-open {
+    z-index: 50;
   }
 }
 
@@ -389,9 +391,11 @@ input[type='number'] {
   top: calc(100% + 6px);
   left: 0;
   right: 0;
-  z-index: 30;
+  z-index: 60;
   max-height: 240px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: 6px;
   background: var(--white);
   border: 1.5px solid var(--line);
@@ -400,14 +404,16 @@ input[type='number'] {
 }
 
 .autocomplete-item {
-  padding: 10px 14px;
+  padding: 12px 14px;
   font-weight: 600;
   color: var(--navy);
   border-radius: 10px;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition: background 0.15s ease, color 0.15s ease;
 
-  &:hover {
+  &:hover,
+  &:active {
     color: var(--orange);
     background: var(--orange-soft);
   }

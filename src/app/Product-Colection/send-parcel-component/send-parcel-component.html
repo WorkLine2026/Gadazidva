@@ -1,6 +1,6 @@
 <section class="send-parcel-wrapper">
   <div class="send-parcel-container">
-    
+
     <!-- ===== HEADER ===== -->
     <div class="send-header">
       <button class="back-btn" (click)="goBack()">
@@ -45,7 +45,7 @@
       <form [formGroup]="detailsForm" class="details-form">
         <!-- From & To Cities -->
         <div class="form-row-2">
-          <div class="form-group autocomplete-wrapper">
+          <div class="form-group autocomplete-wrapper" [class.dropdown-open]="showFromDropdown">
             <label class="form-label">საიდან (ქალაქი)</label>
             <input
               type="text"
@@ -56,14 +56,15 @@
               [class.has-error]="isFieldInvalid('from')"
               (input)="onFromInput($event)"
               (focus)="onFromFocus()"
+              (blur)="onFromBlur()"
             />
-            <span class="error-text" *ngIf="isFieldInvalid('from')">ქალაქის არჩევა აუცილებელია</span>
+            <span class="error-text" *ngIf="isFieldInvalid('from') && !showFromDropdown">ქალაქის არჩევა აუცილებელია</span>
 
             <ul class="autocomplete-dropdown" *ngIf="showFromDropdown && filteredFromCities.length > 0">
               <li
                 *ngFor="let city of filteredFromCities"
                 class="autocomplete-item"
-                (click)="selectFromCity(city)"
+                (mousedown)="$event.preventDefault(); selectFromCity(city)"
               >
                 {{ city }}
               </li>
@@ -73,7 +74,7 @@
             </div>
           </div>
 
-          <div class="form-group autocomplete-wrapper">
+          <div class="form-group autocomplete-wrapper" [class.dropdown-open]="showToDropdown">
             <label class="form-label">სად (დანიშნულება)</label>
             <input
               type="text"
@@ -84,14 +85,15 @@
               [class.has-error]="isFieldInvalid('to')"
               (input)="onToInput($event)"
               (focus)="onToFocus()"
+              (blur)="onToBlur()"
             />
-            <span class="error-text" *ngIf="isFieldInvalid('to')">დანიშნულების ადგილის არჩევა აუცილებელია</span>
+            <span class="error-text" *ngIf="isFieldInvalid('to') && !showToDropdown">დანიშნულების ადგილის არჩევა აუცილებელია</span>
 
             <ul class="autocomplete-dropdown" *ngIf="showToDropdown && filteredToCities.length > 0">
               <li
                 *ngFor="let city of filteredToCities"
                 class="autocomplete-item"
-                (click)="selectToCity(city)"
+                (mousedown)="$event.preventDefault(); selectToCity(city)"
               >
                 {{ city }}
               </li>
@@ -105,9 +107,9 @@
         <!-- Ship Date -->
         <div class="form-group">
           <label class="form-label">გაგზავნის თარიღი</label>
-          <input 
-            type="date" 
-            class="form-input" 
+          <input
+            type="date"
+            class="form-input"
             formControlName="shipDate"
             [class.has-error]="isFieldInvalid('shipDate')"
           />
@@ -117,8 +119,8 @@
         <!-- Description (What to send) -->
         <div class="form-group">
           <label class="form-label">რას გზავნით? (აღწერა)</label>
-          <textarea 
-            class="form-input form-textarea" 
+          <textarea
+            class="form-input form-textarea"
             formControlName="description"
             placeholder="მაგ.: საბუთები, ტანსაცმელი, ტექნიკა, წიგნები..."
             rows="3"
@@ -131,9 +133,9 @@
         <div class="form-row-2">
           <div class="form-group">
             <label class="form-label">მიახლოებითი წონა (კგ)</label>
-            <input 
-              type="number" 
-              class="form-input" 
+            <input
+              type="number"
+              class="form-input"
               formControlName="weight"
               placeholder="0.5"
               min="0.1"
@@ -145,9 +147,9 @@
 
           <div class="form-group">
             <label class="form-label">სავარაუდო ღირებულება (₾)</label>
-            <input 
-              type="number" 
-              class="form-input" 
+            <input
+              type="number"
+              class="form-input"
               formControlName="value"
               placeholder="100"
               min="1"
@@ -208,8 +210,8 @@
         <!-- Additional Notes -->
         <div class="form-group">
           <label class="form-label">დამატებითი პირობები (სურვილისამებრ)</label>
-          <textarea 
-            class="form-input form-textarea" 
+          <textarea
+            class="form-input form-textarea"
             formControlName="notes"
             placeholder="მაგ.: მსხვრევადი ნივთი, საჭიროებს განსაკუთრებულ სიფრთხილეს..."
             rows="2"
@@ -220,9 +222,9 @@
         <div class="form-row-2">
           <div class="form-group">
             <label class="form-label">თქვენი ტელეფონის ნომერი</label>
-            <input 
-              type="tel" 
-              class="form-input" 
+            <input
+              type="tel"
+              class="form-input"
               formControlName="senderPhone"
               placeholder="+995 5XX XXX XXX"
               [class.has-error]="isFieldInvalid('senderPhone')"
@@ -232,9 +234,9 @@
 
           <div class="form-group">
             <label class="form-label">მიმღების ტელეფონის ნომერი</label>
-            <input 
-              type="tel" 
-              class="form-input" 
+            <input
+              type="tel"
+              class="form-input"
               formControlName="recipientPhone"
               placeholder="+995 5XX XXX XXX"
               [class.has-error]="isFieldInvalid('recipientPhone')"
@@ -245,8 +247,8 @@
 
         <!-- Submit -->
         <div class="form-actions">
-          <button 
-            type="button" 
+          <button
+            type="button"
             class="btn btn-primary"
             (click)="submitDetails()"
             [disabled]="isLoading"
@@ -319,16 +321,16 @@
 
       <!-- ACTIONS -->
       <div class="form-actions">
-        <button 
-          type="button" 
+        <button
+          type="button"
           class="btn btn-secondary"
           (click)="goBack()"
           [disabled]="isSaving"
         >
           ← უკან
         </button>
-        <button 
-          type="button" 
+        <button
+          type="button"
           class="btn btn-primary"
           (click)="submitRequest()"
           [disabled]="isSaving"
@@ -344,7 +346,7 @@
         <div class="success-icon">✓</div>
         <h2>განცხადება წარმატებით გამოქვეყნდა!</h2>
         <p>განცხადების ნომერი: <strong>{{ stepData.requestId }}</strong></p>
-        
+
         <div class="success-info">
           <p>📱 დაინტერესებული მძღოლები მალე დაგიკავშირდებიან</p>
           <p>💬 შეძლებთ დაკავშირებას როგორც ჩატით, ისე სატელეფონო ზარით</p>
@@ -352,8 +354,8 @@
         </div>
 
         <div class="form-actions">
-          <button 
-            type="button" 
+          <button
+            type="button"
             class="btn btn-primary"
             (click)="finishAndReturn()"
           >

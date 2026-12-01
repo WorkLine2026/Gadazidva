@@ -83,7 +83,7 @@ export class PickupParcelComponent implements OnInit {
     // 9. აფხაზეთი & ცხინვალის რეგიონი
     'სოხუმი', 'გაგრა', 'გუდაუთა', 'ოჩამჩირე', 'გალი',
     'ტყვარჩელი', 'ახალი ათონი', 'ცხინვალი', 'ჯავა',
-    'ქურთას დასახლება', 'ახალგორი', 'ბიჭვინთა', 'gulripshi'
+    'ქურთას დასახლება', 'ახალგორი', 'ბიჭვინთა', 'გულრიფში'
   ];
 
   constructor(
@@ -137,10 +137,22 @@ export class PickupParcelComponent implements OnInit {
     const value = this.tripForm.get('from')!.value || '';
     this.filteredFromCities = this.filterCities(value);
     this.showFromDropdown = true;
+    // ✅ მეორე სია არ უნდა დარჩეს ღია
+    this.showToDropdown = false;
+  }
+
+  // ✅ ფოკუსის დაკარგვისას სია იხურება. არჩევა mousedown-ზე ხდება (preventDefault-ით),
+  // ამიტომ blur ქალაქზე დაჭერისას საერთოდ არ გამოიძახება
+  onFromBlur(): void {
+    this.showFromDropdown = false;
+    this.tripForm.get('from')!.markAsTouched();
   }
 
   selectFromCity(city: string): void {
-    this.tripForm.get('from')!.setValue(city);
+    const control = this.tripForm.get('from')!;
+    control.setValue(city);
+    control.markAsDirty();
+    control.markAsTouched();
     this.showFromDropdown = false;
   }
 
@@ -157,10 +169,19 @@ export class PickupParcelComponent implements OnInit {
     const value = this.tripForm.get('to')!.value || '';
     this.filteredToCities = this.filterCities(value);
     this.showToDropdown = true;
+    this.showFromDropdown = false;
+  }
+
+  onToBlur(): void {
+    this.showToDropdown = false;
+    this.tripForm.get('to')!.markAsTouched();
   }
 
   selectToCity(city: string): void {
-    this.tripForm.get('to')!.setValue(city);
+    const control = this.tripForm.get('to')!;
+    control.setValue(city);
+    control.markAsDirty();
+    control.markAsTouched();
     this.showToDropdown = false;
   }
 
@@ -388,7 +409,7 @@ export class PickupParcelComponent implements OnInit {
 
           // ✅ ყველა listener-ს აცნობით (პროფილის კომპონენტი მოუსმენს)
           this.parcelService.notifyTripCreated(tripData);
-           this.pixel.trackCustom('TripCreated');
+          this.pixel.trackCustom('TripCreated');
         } else {
           this.errorMessage = res.message || 'მგზავრობა ვერ განათავსდა';
         }

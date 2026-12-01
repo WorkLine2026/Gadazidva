@@ -41,7 +41,7 @@
       <form [formGroup]="tripForm" class="trip-form">
         <div class="form-row-2">
           <!-- ✅ "საიდან" — ტექსტური input + ავტოკომპლიტ dropdown -->
-          <div class="form-group autocomplete-wrapper">
+          <div class="form-group autocomplete-wrapper" [class.dropdown-open]="showFromDropdown">
             <label class="form-label">საიდან (ქალაქი)</label>
             <input
               type="text"
@@ -52,14 +52,15 @@
               [class.has-error]="isFieldInvalid('from')"
               (input)="onFromInput($event)"
               (focus)="onFromFocus()"
+              (blur)="onFromBlur()"
             />
-            <span class="error-text" *ngIf="isFieldInvalid('from')">საწყისი ქალაქი აუცილებელია</span>
+            <span class="error-text" *ngIf="isFieldInvalid('from') && !showFromDropdown">საწყისი ქალაქი აუცილებელია</span>
 
             <ul class="autocomplete-dropdown" *ngIf="showFromDropdown && filteredFromCities.length > 0">
               <li
                 *ngFor="let city of filteredFromCities"
                 class="autocomplete-item"
-                (click)="selectFromCity(city)"
+                (mousedown)="$event.preventDefault(); selectFromCity(city)"
               >
                 {{ city }}
               </li>
@@ -70,7 +71,7 @@
           </div>
 
           <!-- ✅ "სად" — ტექსტური input + ავტოკომპლიტ dropdown -->
-          <div class="form-group autocomplete-wrapper">
+          <div class="form-group autocomplete-wrapper" [class.dropdown-open]="showToDropdown">
             <label class="form-label">სად (ქალაქი)</label>
             <input
               type="text"
@@ -81,14 +82,15 @@
               [class.has-error]="isFieldInvalid('to')"
               (input)="onToInput($event)"
               (focus)="onToFocus()"
+              (blur)="onToBlur()"
             />
-            <span class="error-text" *ngIf="isFieldInvalid('to')">დანიშნულების ქალაქი აუცილებელია</span>
+            <span class="error-text" *ngIf="isFieldInvalid('to') && !showToDropdown">დანიშნულების ქალაქი აუცილებელია</span>
 
             <ul class="autocomplete-dropdown" *ngIf="showToDropdown && filteredToCities.length > 0">
               <li
                 *ngFor="let city of filteredToCities"
                 class="autocomplete-item"
-                (click)="selectToCity(city)"
+                (mousedown)="$event.preventDefault(); selectToCity(city)"
               >
                 {{ city }}
               </li>
