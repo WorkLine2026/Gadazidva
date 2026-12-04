@@ -106,6 +106,14 @@ export interface PickupOfferPersonRef {
   driverLicenseNumber?: string;
 }
 
+// 📸 აღების / ჩაბარების ფოტო
+export interface HandoverPhoto {
+  stage: 'pickup' | 'delivery';
+  by: 'driver' | 'sender';
+  url: string;
+  createdAt: string;
+}
+
 export interface PickupOffer {
   _id: string;
   parcelId: string | ParcelRequest;
@@ -120,6 +128,7 @@ export interface PickupOffer {
   updatedAt?: string;
   respondedAt?: string;
   completedAt?: string;
+  handoverPhotos?: HandoverPhoto[];   // 📸 აღების/ჩაბარების ფოტოები
 }
 
 export interface ApiResponse<T> {
@@ -154,6 +163,11 @@ export interface OfferResponse extends ApiResponse<PickupOffer> {}
 
 export interface OffersListResponse extends ApiResponse<PickupOffer[]> {
   offers?: PickupOffer[];
+}
+
+// 📸 ფოტოს ატვირთვის პასუხი
+export interface HandoverPhotosResponse extends ApiResponse<null> {
+  photos?: HandoverPhoto[];
 }
 
 // ⭐ რეიტინგები
@@ -200,6 +214,7 @@ export interface TripPickupRequest {
   tripId: string | DriverTrip;
   senderId: string | PickupOfferPersonRef;
   driverId: string | PickupOfferPersonRef;
+  parcelId?: string | ParcelRequest;   // 📦 გამგზავნის ნივთი, რომელიც ამ მოთხოვნას ეკვრის
   message?: string;
   status: 'pending' | 'accepted' | 'rejected';
   createdAt: string;
@@ -814,13 +829,16 @@ export class ParcelService {
    * გამგზავნი ითხოვს კონკრეტულ მგზავრობაზე (trip) თავისი ნივთის ჩატვირთვას.
    * იქმნება TripPickupRequest სტატუსით 'pending' და მძღოლს მიუვა
    * socket შეტყობინება ("📨 ნივთის შეკვეთის გაგზავნა" ღილაკიდან).
+   *
+   * parcelId არასავალდებულოა: თუ არ გადაეცა, სერვერი ირჩევს გამგზავნის
+   * ამავე მარშრუტის უახლეს ღია განცხადებას.
    */
-  sendTripPickupRequest(tripId: string, message?: string): Observable<TripPickupRequestResponse> {
+  sendTripPickupRequest(tripId: string, message?: string, parcelId?: string): Observable<TripPickupRequestResponse> {
     try {
       this.ensureAuthenticated();
       return this.http.post<TripPickupRequestResponse>(
         `${this.driverUrl}/${tripId}/pickup-request`,
-        { message },
+        { message, parcelId },
         { headers: this.getAuthHeaders() }
       );
     } catch (err) {
@@ -968,6 +986,32 @@ export class ParcelService {
         `${this.apiUrl}/pickup-offers/${offerId}/review`,
         { rating, comment },
         { headers: this.getAuthHeaders() }
+      );
+    } catch (err) {
+      return throwError(() => err);
+    }
+  }
+
+  /**
+   * 📸 აღების / ჩაბარების ფოტოების ატვირთვა (გამგზავნი ან მძღოლი).
+   * FormData-ს Content-Type ხელით არ ეწერება — ბრაუზერი თავად აყენებს boundary-ს.
+   */
+  uploadHandoverPhotos(
+    offerId: string,
+    stage: 'pickup' | 'delivery',
+    files: File[]
+  ): Observable<HandoverPhotosResponse> {
+    try {
+      this.ensureAuthenticated();
+
+      const fd = new FormData();
+      fd.append('stage', stage);
+      files.forEach(f => fd.append('photos', f));
+
+      return this.http.post<HandoverPhotosResponse>(
+        `${this.apiUrl}/pickup-offers/${offerId}/photos`,
+        fd,
+        { headers: this.getAuthHeadersForFormData() }
       );
     } catch (err) {
       return throwError(() => err);

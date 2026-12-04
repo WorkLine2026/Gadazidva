@@ -1,0 +1,126 @@
+$color-ok: #10b981;
+$color-warn: #f59e0b;
+$color-error: #e11d48;
+$color-border: #d1d5db;
+$color-primary: #2563eb;
+
+.hp {
+  margin-top: 12px;
+  width: 100%;
+
+  &__stage {
+    padding: 10px 0;
+    border-top: 1px dashed $color-border;
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  &__title {
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  &__badge {
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+    background: $color-ok;
+    padding: 2px 8px;
+    border-radius: 999px;
+
+    &--warn {
+      background: $color-warn;
+    }
+  }
+
+  &__row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  &__col {
+    padding: 8px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    min-width: 0;
+
+    &--mine {
+      border-color: rgba($color-primary, 0.3);
+      background: rgba($color-primary, 0.04);
+    }
+  }
+
+  &__who {
+    display: block;
+    font-size: 12px;
+    opacity: 0.8;
+
+    em {
+      font-style: normal;
+      font-weight: 600;
+    }
+  }
+
+  &__thumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  &__thumb img {
+    display: block;
+    width: 56px;
+    height: 56px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid $color-border;
+  }
+
+  &__empty {
+    font-size: 12px;
+    opacity: 0.55;
+  }
+
+  &__btn {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #fff;
+    background: $color-primary;
+    border-radius: 10px;
+    cursor: pointer;
+    user-select: none;
+    transition: opacity 0.15s ease;
+
+    &:hover {
+      opacity: 0.9;
+    }
+
+    &--disabled {
+      opacity: 0.55;
+      pointer-events: none;
+    }
+  }
+
+  &__error {
+    margin-top: 8px;
+    font-size: 13px;
+    color: $color-error;
+  }
+}
+
+@media (max-width: 420px) {
+  .hp__row {
+    grid-template-columns: 1fr;
+  }
+}

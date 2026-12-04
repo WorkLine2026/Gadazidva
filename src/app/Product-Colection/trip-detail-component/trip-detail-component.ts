@@ -11,8 +11,8 @@ import { takeUntil, finalize } from 'rxjs/operators';
 import { ParcelService, DriverTrip } from '../../services/Parcel.service';
 import { SmsVerificationService } from '../../services/smsverifikation.service';
 import { ChatModalImprovedComponent } from '../../chat/chat-modal-component/chat-modal-component';
-import { SeoService } from '../../services/seo.service'; // ⬅️ SEO — დააზუსტე გზა
-import { UserProfileModalComponent } from '../../profile-component/user-profile-modal-component/user-profile-modal-component'; 
+import { SeoService } from '../../services/seo.service';
+import { UserProfileModalComponent } from '../../profile-component/user-profile-modal-component/user-profile-modal-component';
 
 @Component({
   selector: 'app-trip-detail',
@@ -39,6 +39,15 @@ export class TripDetailComponent implements OnInit, OnDestroy {
   isSendingPickupRequest = false;
   pickupRequestSent = false;
 
+  // 🔔 Toast (alert-ის ნაცვლად) — შეიძლება ჰქონდეს მოქმედების ღილაკი
+  toast: {
+    text: string;
+    type: 'ok' | 'err';
+    actionLabel?: string;
+    action?: () => void;
+  } | null = null;
+  private toastTimer: any = null;
+
   @ViewChild('chatPortal') chatPortalTemplate!: TemplateRef<any>;
   private chatPortalView: EmbeddedViewRef<any> | null = null;
 
@@ -59,7 +68,7 @@ export class TripDetailComponent implements OnInit, OnDestroy {
     private cdr: ChangeDetectorRef,
     private vcRef: ViewContainerRef,
     private renderer: Renderer2,
-    private seo: SeoService, // ⬅️ SEO
+    private seo: SeoService,
     @Inject(PLATFORM_ID) platformId: Object
   ) {
     this.router = router;
@@ -84,7 +93,7 @@ export class TripDetailComponent implements OnInit, OnDestroy {
           console.error('❌ tripId არ მოვიდა route-დან. params:', params);
           this.errorMessage = 'არასწორი ბმული — მგზავრობის ID ვერ მოიძებნა';
           this.cdr.detectChanges();
-          this.seo.update({ // ⬅️ SEO
+          this.seo.update({
             title: 'გვერდი ვერ მოიძებნა | გგზავნა',
             description: 'მოთხოვნილი გვერდი არ არსებობს ან წაშლილია.',
             noindex: true
@@ -98,6 +107,7 @@ export class TripDetailComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
     this.unmountChatFromBody();
     this.unmountProfileFromBody();
+    clearTimeout(this.toastTimer);
 
     if (!this.isBrowser) {
       return;
@@ -111,6 +121,35 @@ export class TripDetailComponent implements OnInit, OnDestroy {
     document.body.style.position = '';
     document.body.style.width = '';
     document.body.style.top = '';
+  }
+
+  // ===================== 🔔 TOAST =====================
+
+  private showToast(
+    text: string,
+    type: 'ok' | 'err' = 'ok',
+    actionLabel?: string,
+    action?: () => void
+  ): void {
+    this.toast = { text, type, actionLabel, action };
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => {
+      this.toast = null;
+      this.cdr.detectChanges();
+    }, action ? 8000 : 3200);
+    this.cdr.detectChanges();
+  }
+
+  onToastAction(): void {
+    const run = this.toast?.action;
+    this.closeToast();
+    run?.();
+  }
+
+  closeToast(): void {
+    clearTimeout(this.toastTimer);
+    this.toast = null;
+    this.cdr.detectChanges();
   }
 
   // ===================== ⌨️ KEYBOARD =====================
@@ -151,10 +190,10 @@ export class TripDetailComponent implements OnInit, OnDestroy {
         next: (res) => {
           if (res.success && res.data) {
             this.trip = res.data;
-            this.setSeoForTrip(res.data); // ⬅️ SEO — მონაცემი ჩამოსულია
+            this.setSeoForTrip(res.data);
           } else {
             this.errorMessage = res.message || 'მგზავრობა ვერ მოიძებნა';
-            this.seo.update({ // ⬅️ SEO
+            this.seo.update({
               title: 'მგზავრობა ვერ მოიძებნა | გგზავნა',
               description: 'მოთხოვნილი მგზავრობა არ არსებობს ან წაშლილია.',
               noindex: true
@@ -174,7 +213,7 @@ export class TripDetailComponent implements OnInit, OnDestroy {
             this.errorMessage = 'მგზავრობის ჩატვირთვა ვერ ხერხდა (კოდი: ' + err.status + ')';
           }
 
-          this.seo.update({ // ⬅️ SEO
+          this.seo.update({
             title: 'გვერდი ვერ მოიძებნა | გგზავნა',
             description: 'მოთხოვნილი გვერდი ამჟამად მიუწვდომელია.',
             noindex: true
@@ -185,7 +224,6 @@ export class TripDetailComponent implements OnInit, OnDestroy {
       });
   }
 
-  // ⬅️ SEO — აყენებს title/description/OG/JSON-LD მარშრუტის მიხედვით
   private setSeoForTrip(trip: DriverTrip): void {
     const from = trip.from || '';
     const to = trip.to || '';
@@ -273,8 +311,6 @@ export class TripDetailComponent implements OnInit, OnDestroy {
     this.cdr.detectChanges();
   }
 
-  // მოდალს body-ში ვიტანთ (როგორც ჩატს), რომ არც ერთმა მშობელმა
-  // (transform/overflow/route-ანიმაცია) fixed პოზიცია არ გადაწიოს
   private mountProfileToBody(): void {
     if (!this.isBrowser) return;
     if (this.profilePortalView || !this.profilePortalTemplate) return;
@@ -298,12 +334,12 @@ export class TripDetailComponent implements OnInit, OnDestroy {
 
   openChat(): void {
     if (!this.isAuthenticated) {
-      alert('⚠️ შეტყობინების გასაგზავნად გთხოვთ დალოგინდით');
+      this.showToast('⚠️ შეტყობინების გასაგზავნად გთხოვთ დალოგინდეთ', 'err');
       this.router.navigate(['/login']);
       return;
     }
     if (this.isOwnTrip) {
-      alert('⚠️ საკუთარ მგზავრობაზე შეტყობინებას ვერ გააგზავნით');
+      this.showToast('⚠️ საკუთარ მგზავრობაზე შეტყობინებას ვერ გააგზავნით', 'err');
       return;
     }
 
@@ -375,16 +411,24 @@ export class TripDetailComponent implements OnInit, OnDestroy {
     document.documentElement.style.setProperty('--chat-offset-top', `${vv.offsetTop}px`);
   }
 
+  // ===================== 🚚 PICKUP REQUEST =====================
+
+  /**
+   * "ნივთის შეკვეთის გაგზავნა" ღილაკი.
+   * წინასწარი განცხადება აღარ არის საჭირო — სერვერი თავად პოულობს
+   * ან ქმნის განცხადებას და მოთხოვნა პირდაპირ მძღოლს მიდის.
+   */
   sendPickupRequest(): void {
-    if (!this.trip || !this.trip._id) return;
+    const trip = this.trip;
+    if (!trip || !trip._id) return;
 
     if (!this.isAuthenticated) {
-      alert('⚠️ მოთხოვნის გასაგზავნად გთხოვთ დალოგინდით');
+      this.showToast('⚠️ მოთხოვნის გასაგზავნად გთხოვთ დალოგინდეთ', 'err');
       this.router.navigate(['/login']);
       return;
     }
     if (this.isOwnTrip) {
-      alert('⚠️ საკუთარ მგზავრობაზე მოთხოვნას ვერ გააგზავნით');
+      this.showToast('⚠️ საკუთარ მგზავრობაზე მოთხოვნას ვერ გააგზავნით', 'err');
       return;
     }
     if (this.isSendingPickupRequest || this.pickupRequestSent) return;
@@ -392,28 +436,44 @@ export class TripDetailComponent implements OnInit, OnDestroy {
     this.isSendingPickupRequest = true;
     this.cdr.detectChanges();
 
-    this.parcelService.sendTripPickupRequest(this.trip._id)
-      .pipe(finalize(() => {
-        this.isSendingPickupRequest = false;
-        this.cdr.detectChanges();
-      }))
+    this.parcelService.sendTripPickupRequest(trip._id)
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.isSendingPickupRequest = false;
+          this.cdr.detectChanges();
+        })
+      )
       .subscribe({
         next: (res) => {
           if (res.success) {
             this.pickupRequestSent = true;
-            alert('✅ მოთხოვნა გაეგზავნა მძღოლს — პასუხს შეტყობინებებში მიიღებთ');
+            this.showToast('✅ მოთხოვნა გაეგზავნა მძღოლს — პასუხს შეტყობინებებში მიიღებთ');
           } else {
-            alert('❌ ' + (res.message || 'მოთხოვნის გაგზავნა ვერ მოხერხდა'));
+            this.showToast('❌ ' + (res.message || 'მოთხოვნის გაგზავნა ვერ მოხერხდა'), 'err');
           }
         },
         error: (err) => {
-          if (err.status === 409) {
+          const code = err?.error?.code;
+          const message = err?.error?.message;
+
+          // მოთხოვნა უკვე გაგზავნილია
+          if (err?.status === 409 || code === 'REQUEST_ALREADY_SENT') {
             this.pickupRequestSent = true;
           }
-          alert('❌ ' + (err.error?.message || 'მოთხოვნის გაგზავნა ვერ მოხერხდა'));
+
+          // სერვერთან კავშირის პრობლემა
+          if (err?.status === 0) {
+            this.showToast('❌ სერვერთან კავშირი ვერ დამყარდა', 'err');
+            return;
+          }
+
+          this.showToast('❌ ' + (message || 'მოთხოვნის გაგზავნა ვერ მოხერხდა'), 'err');
         }
       });
   }
+
+  // ===================== 🖼️ LIGHTBOX =====================
 
   openLightbox(index: number): void {
     this.lightboxIndex = index;
@@ -435,6 +495,8 @@ export class TripDetailComponent implements OnInit, OnDestroy {
     if (!images || images.length === 0) return;
     this.lightboxIndex = (this.lightboxIndex - 1 + images.length) % images.length;
   }
+
+  // ===================== 📞 CONTACT =====================
 
   sendEmail(): void {
     if (!this.trip || this.isOwnTrip) return;
@@ -463,6 +525,8 @@ export class TripDetailComponent implements OnInit, OnDestroy {
   hasPhone(): boolean {
     return !!(this.trip?.senderPhone || (this.trip as any)?.personalNumber);
   }
+
+  // ===================== 🧰 HELPERS =====================
 
   formatDateTime(dateString: string | undefined): string {
     if (!dateString) return '—';

@@ -1,0 +1,49 @@
+<div class="hp" (click)="$event.stopPropagation()">
+
+  <div class="hp__stage" *ngFor="let s of stages">
+    <div class="hp__head">
+      <span class="hp__title">{{ s.label }}</span>
+      <span class="hp__badge" *ngIf="hasPhoto(s.key, role)">✓ ატვირთულია</span>
+      <span class="hp__badge hp__badge--warn" *ngIf="!hasPhoto(s.key, role) && !readonly && s.key === 'delivery'">
+        საჭიროა დასადასტურებლად
+      </span>
+    </div>
+
+    <div class="hp__row">
+      <div class="hp__col" *ngFor="let who of parties" [class.hp__col--mine]="who === role">
+        <small class="hp__who">
+          {{ who === 'sender' ? '📦 გამგზავნი' : '🚗 მძღოლი' }}
+          <em *ngIf="who === role">(შენ)</em>
+        </small>
+
+        <div class="hp__thumbs">
+          <a *ngFor="let p of photosOf(s.key, who)"
+             class="hp__thumb"
+             [href]="p.url"
+             target="_blank"
+             rel="noopener"
+             [title]="formatTime(p.createdAt)">
+            <img [src]="p.url" alt="ფოტო" loading="lazy" />
+          </a>
+          <span class="hp__empty" *ngIf="!photosOf(s.key, who).length">ფოტო არ არის</span>
+        </div>
+      </div>
+    </div>
+
+    <ng-container *ngIf="!readonly">
+      <label class="hp__btn" [class.hp__btn--disabled]="!!uploading">
+        {{ uploading === s.key ? 'იტვირთება…' : '📷 გადაუღე ფოტო' }}
+        <input
+          type="file"
+          accept="image/*"
+          capture="environment"
+          multiple
+          hidden
+          [disabled]="!!uploading"
+          (change)="onSelect($event, s.key)" />
+      </label>
+    </ng-container>
+  </div>
+
+  <div class="hp__error" *ngIf="error">⚠️ {{ error }}</div>
+</div>
