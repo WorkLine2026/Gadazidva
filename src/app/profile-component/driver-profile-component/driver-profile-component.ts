@@ -13,11 +13,14 @@ import { ParcelService, DriverTrip, PickupOffer, TripPickupRequest, HandoverPhot
 import { ConversationsListComponent, Conversation } from '../../chat/conversations-list-component/conversations-list-component';
 import { ChatModalImprovedComponent } from '../../chat/chat-modal-component/chat-modal-component';
 import { SocketNotificationService } from '../../services/Socketnotification.service';
-import { DeleteAccountModalComponent } from '../delete-account-modal-component/delete-account-modal-component';
 import { ReviewModalComponent } from '../../Product-Colection/review-modal-component/review-modal-component';
 import { StarRatingComponent } from '../../Product-Colection/star-rating-component/star-rating-component';
 // 📸 აღების / ჩაბარების ფოტოების კომპონენტი
 import { HandoverPhotosComponent } from '../handover-photos-component/handover-photos-component';
+// 🪟 body-ში გადატანა + საერთო დიალოგი + გამოსვლის იკონი
+import { BodyPortalDirective } from '../directives/body-portal.directive';
+import { ConfirmModalComponent } from '../confirm-modal-component/confirm-modal-component';
+import { LogoutIconComponent } from '../directives/logout-icon.component';
 
 type ProfileTab = 'new' | 'active' | 'trips' | 'history';
 
@@ -50,10 +53,12 @@ const PICKUP_NOTIFICATION_TYPES = [
     ReactiveFormsModule,
     ConversationsListComponent,
     ChatModalImprovedComponent,
-    DeleteAccountModalComponent,
     ReviewModalComponent,
     StarRatingComponent,
     HandoverPhotosComponent,
+    BodyPortalDirective,
+    ConfirmModalComponent,
+    LogoutIconComponent,
   ]
 })
 export class DriverProfileComponent implements OnInit, OnDestroy {
@@ -106,6 +111,8 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
   respondingOfferId: string | null = null;
   completingOfferId: string | null = null;
 
+  // 🚪 გამოსვლა + 🗑️ ანგარიშის წაშლა
+  showLogoutConfirm = false;
   showDeleteAccountModal = false;
   isDeletingAccount = false;
   deleteAccountError: string | null = null;
@@ -120,7 +127,7 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
   reviewTargetName = '';
   reviewTargetRole: 'driver' | 'sender' = 'sender';
 
-  // 🔔 Toast + დადასტურების დიალოგი (alert/confirm-ის ნაცვლად)
+  // 🔔 Toast + დადასტურების დიალოგი
   toast: { text: string; type: 'ok' | 'err' } | null = null;
   private toastTimer: any = null;
   confirmDialog: ConfirmDialog | null = null;
@@ -130,8 +137,7 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
   private chatPortalView: EmbeddedViewRef<any> | null = null;
   private viewportResizeHandler = () => this.updateChatViewportHeight();
 
-  // 💬 შეტყობინებების მოდალი — გადააქვს <body>-ში, რომ მშობლის
-  // transform/animation-მა position:fixed არ გააფუჭოს (ეკრანის შუაში გაჩნდეს)
+  // 💬 შეტყობინებების მოდალი — გადააქვს <body>-ში
   private conversationsModalEl?: HTMLElement;
 
   @ViewChild('conversationsModal')
@@ -184,9 +190,6 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
 
   /**
    * 💰 ჯამური შემოსავალი — მხოლოდ სრულად დასრულებული (delivered) მიწოდებებიდან.
-   * pickedUpCompleted სერვერიდან მოდის status = 'delivered' ფილტრით, ანუ თანხა
-   * ემატება მხოლოდ მას შემდეგ, რაც ორივე მხარემ (მძღოლმა და გამგზავნმა)
-   * დაადასტურა მიწოდება.
    */
   get totalEarnings(): number {
     return this.pickedUpCompleted.reduce((sum, offer) => sum + this.offerEarnings(offer), 0);
@@ -545,7 +548,6 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
       next: (res) => {
         this.completingOfferId = null;
         if (res.success) {
-          // თუ გამგზავნი უკვე დაადასტურა, offer ხდება 'delivered' და თანხა მაშინვე ემატება
           const fullyDelivered = (res.data as any)?.status === 'delivered';
           this.showToast(fullyDelivered
             ? '✅ მიწოდება დასრულდა — თანხა დაემატა შემოსავალს'
@@ -567,10 +569,6 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
   // ============================================================
   // 💰 შემოსავალი
   // ============================================================
-  /**
-   * ერთი დასრულებული მიწოდებიდან მიღებული თანხა = ნივთის ღირებულება (parcel.value).
-   * თუ parcel populate-ში არ მოვიდა ან value არასწორია — 0.
-   */
   offerEarnings(offer: PickupOffer): number {
     const parcel = this.parcelOf(offer);
     const value = Number(parcel?.value);
@@ -1024,22 +1022,23 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
     });
   }
 
+  // ============================================================
+  // 🚪 გამოსვლა
+  // ============================================================
   logout(): void {
-    this.askConfirm({
-      title: 'გამოსვლა',
-      message: 'დარწმუნებული ხართ რომ გსურთ გამოსვლა?',
-      okLabel: '🚪 გამოსვლა',
-      onOk: () => {
-        this.socketService.disconnect?.();
-        this.smsService.clearAuthToken();
-        this.smsService.clearState();
-        this.router.navigate(['/login']);
-      }
-    });
+    this.showLogoutConfirm = true;
+  }
+
+  onLogoutConfirmed(): void {
+    this.showLogoutConfirm = false;
+    this.socketService.disconnect?.();
+    this.smsService.clearAuthToken();
+    this.smsService.clearState();
+    this.router.navigate(['/login']);
   }
 
   // ============================================================
-  // ანგარიშის წაშლა
+  // 🗑️ ანგარიშის წაშლა
   // ============================================================
   openDeleteConfirm(): void {
     this.deleteAccountError = null;

@@ -13,11 +13,15 @@ import { ParcelService, PickupOffer, TripPickupRequest, HandoverPhoto } from '..
 import { ConversationsListComponent, Conversation } from '../../chat/conversations-list-component/conversations-list-component';
 import { ChatModalImprovedComponent } from '../../chat/chat-modal-component/chat-modal-component';
 import { SocketNotificationService } from '../../services/Socketnotification.service';
-import { DeleteAccountModalComponent } from '../delete-account-modal-component/delete-account-modal-component';
 import { ReviewModalComponent } from '../../Product-Colection/review-modal-component/review-modal-component';
 import { StarRatingComponent } from '../../Product-Colection/star-rating-component/star-rating-component';
 // 📸 აღების / ჩაბარების ფოტოების კომპონენტი
 import { HandoverPhotosComponent } from '../handover-photos-component/handover-photos-component';
+// 🪟 body-ში გადატანა + საერთო დიალოგი + გამოსვლის იკონი
+import { BodyPortalDirective } from '../directives/body-portal.directive';
+import { ConfirmModalComponent } from '../confirm-modal-component/confirm-modal-component';
+import { LogoutIconComponent } from '../directives/logout-icon.component';
+
 
 interface ParcelRequest {
   _id: string;
@@ -60,10 +64,12 @@ const PICKUP_NOTIFICATION_TYPES = [
     ReactiveFormsModule,
     ConversationsListComponent,
     ChatModalImprovedComponent,
-    DeleteAccountModalComponent,
     ReviewModalComponent,
     StarRatingComponent,
     HandoverPhotosComponent,
+    BodyPortalDirective,
+    ConfirmModalComponent,
+    LogoutIconComponent,
   ]
 })
 export class SenderProfileComponent implements OnInit, OnDestroy {
@@ -106,6 +112,8 @@ export class SenderProfileComponent implements OnInit, OnDestroy {
   respondingOfferId: string | null = null;
   completingOfferId: string | null = null;
 
+  // 🚪 გამოსვლა + 🗑️ ანგარიშის წაშლა
+  showLogoutConfirm = false;
   showDeleteAccountModal = false;
   isDeletingAccount = false;
   deleteAccountError: string | null = null;
@@ -120,7 +128,7 @@ export class SenderProfileComponent implements OnInit, OnDestroy {
   reviewTargetName = '';
   reviewTargetRole: 'driver' | 'sender' = 'driver';
 
-  // 🔔 Toast + დადასტურების დიალოგი (alert/confirm-ის ნაცვლად)
+  // 🔔 Toast + დადასტურების დიალოგი
   toast: { text: string; type: 'ok' | 'err' } | null = null;
   private toastTimer: any = null;
   confirmDialog: ConfirmDialog | null = null;
@@ -130,8 +138,7 @@ export class SenderProfileComponent implements OnInit, OnDestroy {
   private chatPortalView: EmbeddedViewRef<any> | null = null;
   private viewportResizeHandler = () => this.updateChatViewportHeight();
 
-  // 💬 შეტყობინებების მოდალი — გადააქვს <body>-ში, რომ მშობლის
-  // transform/animation-მა position:fixed არ გააფუჭოს
+  // 💬 შეტყობინებების მოდალი — გადააქვს <body>-ში
   private conversationsModalEl?: HTMLElement;
 
   @ViewChild('conversationsModal')
@@ -922,22 +929,23 @@ export class SenderProfileComponent implements OnInit, OnDestroy {
     });
   }
 
+  // ============================================================
+  // 🚪 გამოსვლა
+  // ============================================================
   logout(): void {
-    this.askConfirm({
-      title: 'გამოსვლა',
-      message: 'დარწმუნებული ხართ რომ გსურთ გამოსვლა?',
-      okLabel: '🚪 გამოსვლა',
-      onOk: () => {
-        this.socketService.disconnect?.();
-        this.smsService.clearAuthToken();
-        this.smsService.clearState();
-        this.router.navigate(['/login']);
-      }
-    });
+    this.showLogoutConfirm = true;
+  }
+
+  onLogoutConfirmed(): void {
+    this.showLogoutConfirm = false;
+    this.socketService.disconnect?.();
+    this.smsService.clearAuthToken();
+    this.smsService.clearState();
+    this.router.navigate(['/login']);
   }
 
   // ============================================================
-  // ანგარიშის წაშლა
+  // 🗑️ ანგარიშის წაშლა
   // ============================================================
   openDeleteConfirm(): void {
     this.deleteAccountError = null;

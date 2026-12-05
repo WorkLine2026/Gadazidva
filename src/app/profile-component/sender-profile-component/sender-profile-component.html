@@ -398,7 +398,9 @@
 
         <div class="tag-card__actions">
           <button class="btn-tag btn-tag--outline" (click)="toggleEditMode()">✏️ რედაქტირება</button>
-          <button class="btn-tag btn-tag--outline" (click)="logout()">🚪 გამოსვლა</button>
+          <button class="btn-tag btn-tag--outline" (click)="logout()">
+            <app-logout-icon [size]="30"></app-logout-icon> გამოსვლა
+          </button>
         </div>
         <button class="link-danger" (click)="openDeleteConfirm()">🗑️ ანგარიშის წაშლა</button>
       </div>
@@ -408,20 +410,45 @@
   </div>
 </div>
 
-<!-- ========== TOAST ========== -->
-<div class="toast" *ngIf="toast" [class.toast--err]="toast.type === 'err'" role="status">{{ toast.text }}</div>
+<!-- ========== TOAST (body-ში გადადის) ========== -->
+<div class="toast" bodyPortal *ngIf="toast" [class.toast--err]="toast.type === 'err'" role="status">{{ toast.text }}</div>
 
-<!-- ========== CONFIRM DIALOG ========== -->
-<div class="modal-backdrop" *ngIf="confirmDialog" (click)="confirmCancel()">
-  <div class="modal-panel modal-panel--confirm" (click)="$event.stopPropagation()">
-    <h3>{{ confirmDialog.title }}</h3>
-    <p class="confirm-text">{{ confirmDialog.message }}</p>
-    <div class="form-panel__actions">
-      <button class="btn-primary" [class.btn-primary--danger]="confirmDialog.danger" (click)="confirmOk()">{{ confirmDialog.okLabel }}</button>
-      <button class="btn-secondary" (click)="confirmCancel()">გაუქმება</button>
-    </div>
-  </div>
-</div>
+<!-- ========== ზოგადი დადასტურება (უარყოფა / განცხადების წაშლა) ========== -->
+<app-confirm-modal
+  *ngIf="confirmDialog"
+  [icon]="confirmDialog.danger ? '⚠️' : '❓'"
+  [title]="confirmDialog.title"
+  [message]="confirmDialog.message"
+  [okLabel]="confirmDialog.okLabel"
+  [danger]="confirmDialog.danger"
+  (confirmed)="confirmOk()"
+  (cancelled)="confirmCancel()">
+</app-confirm-modal>
+
+<!-- ========== 🚗💨 გამოსვლა ========== -->
+<app-confirm-modal
+  *ngIf="showLogoutConfirm"
+  iconType="logout"
+  title="გამოსვლა"
+  message="დარწმუნებული ხართ რომ გსურთ გამოსვლა?"
+  okLabel="გამოსვლა"
+  (confirmed)="onLogoutConfirmed()"
+  (cancelled)="showLogoutConfirm = false">
+</app-confirm-modal>
+
+<!-- ========== ანგარიშის წაშლა ========== -->
+<app-confirm-modal
+  *ngIf="showDeleteAccountModal"
+  icon="🗑️"
+  [danger]="true"
+  title="ანგარიშის წაშლა"
+  message="ანგარიში და ყველა მონაცემი სამუდამოდ წაიშლება. უკან დაბრუნება შეუძლებელია."
+  okLabel="🗑️ წაშლა"
+  [loading]="isDeletingAccount"
+  [errorMessage]="deleteAccountError"
+  (confirmed)="onDeleteAccountConfirmed()"
+  (cancelled)="onDeleteAccountCancelled()">
+</app-confirm-modal>
 
 <!-- Conversations Modal (TS-ში გადააქვს <body>-ში) -->
 <div class="modal-backdrop" #conversationsModal *ngIf="showConversations" (click)="toggleConversations()">
@@ -447,22 +474,13 @@
   </app-chat-modal>
 </ng-template>
 
-<!-- ⭐ Review Modal -->
-<app-review-modal
-  *ngIf="showReviewModal"
-  [offerId]="reviewOfferId"
-  [targetName]="reviewTargetName"
-  [targetRole]="reviewTargetRole"
-  (submitted)="onReviewSubmitted()"
-  (closed)="closeReview()">
-</app-review-modal>
-
-<!-- Delete Account Modal -->
-<app-delete-account-modal
-  *ngIf="showDeleteAccountModal"
-  [userEmail]="email"
-  [isDeleting]="isDeletingAccount"
-  [errorMessage]="deleteAccountError"
-  (confirmDelete)="onDeleteAccountConfirmed()"
-  (cancelled)="onDeleteAccountCancelled()">
-</app-delete-account-modal>
+<!-- ⭐ Review Modal (body-ში გადადის) -->
+<div bodyPortal *ngIf="showReviewModal">
+  <app-review-modal
+    [offerId]="reviewOfferId"
+    [targetName]="reviewTargetName"
+    [targetRole]="reviewTargetRole"
+    (submitted)="onReviewSubmitted()"
+    (closed)="closeReview()">
+  </app-review-modal>
+</div>

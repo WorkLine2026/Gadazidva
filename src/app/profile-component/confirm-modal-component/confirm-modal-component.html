@@ -1,0 +1,32 @@
+<div class="cm-backdrop" (click)="onBackdrop()">
+  <div class="cm-panel" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+
+    <!-- ზედა მარშრუტის ხაზი როგორც საიტის დიზაინში -->
+    <div class="cm-path" aria-hidden="true">
+      <span class="cm-waypoint"></span>
+      <span class="cm-dash"></span>
+      <span class="cm-waypoint cm-waypoint--end"></span>
+    </div>
+
+    <div class="cm-icon" [class.cm-icon--danger]="danger" [class.cm-icon--wide]="iconType === 'logout'">
+      <app-logout-icon *ngIf="iconType === 'logout'; else emojiIcon"
+        [size]="50" [loop]="true" class="cm-logout"></app-logout-icon>
+      <ng-template #emojiIcon>{{ icon }}</ng-template>
+    </div>
+
+    <h3 class="cm-title">{{ title }}</h3>
+    <p class="cm-message">{{ message }}</p>
+
+    <div class="cm-error" *ngIf="errorMessage">⚠️ {{ errorMessage }}</div>
+
+    <div class="cm-actions">
+      <button type="button" class="cm-btn cm-btn--ghost" (click)="cancelled.emit()" [disabled]="loading">
+        {{ cancelLabel }}
+      </button>
+      <button type="button" class="cm-btn" [class.cm-btn--danger]="danger" [class.cm-btn--primary]="!danger"
+        (click)="confirmed.emit()" [disabled]="loading">
+        {{ loading ? 'მიმდინარეობს…' : okLabel }}
+      </button>
+    </div>
+  </div>
+</div>
