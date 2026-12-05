@@ -1,17 +1,19 @@
 import { Injectable, inject } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { Meta, Title } from '@angular/platform-browser';
+import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from '../seo/seo.config';
 
 export interface SeoData {
   title: string;
   description: string;
-  image?: string;
-  url?: string;
+  image?: string; // აბსოლუტური URL ან '/assets/...'
+  url?: string; // აბსოლუტური URL ან '/path'
   type?: string;
   noindex?: boolean;
 }
 
-const DEFAULT_OG_IMAGE = 'https://ggzavna.ge/assets/og-default.jpg';
+const JSON_LD_ID = 'json-ld';
+const BREADCRUMB_ID = 'json-ld-breadcrumb';
 
 @Injectable({ providedIn: 'root' })
 export class SeoService {
@@ -19,37 +21,79 @@ export class SeoService {
   private meta = inject(Meta);
   private document = inject(DOCUMENT);
 
-  update(data: SeoData) {
-    const { title, description, image, url, type = 'website', noindex } = data;
-    const finalImage = image || DEFAULT_OG_IMAGE; // ⬅️ fallback დამატებულია
+  /**
+   * გამოიძახე ყველა გვერდზე (პირადზეც, noindex: true-ით), რომ წინა გვერდის
+   * meta/canonical/JSON-LD არ დარჩეს ახალ გვერდზე.
+   */
+  update(data: SeoData): void {
+    const { title, description, image, type = 'website', noindex = false } = data;
+    const finalImage = this.absolute(image) ?? DEFAULT_OG_IMAGE;
+    const finalUrl = this.absolute(data.url);
+
+    // წინა გვერდის სტრუქტურირებული მონაცემები არ უნდა დარჩეს
+    this.removeById(JSON_LD_ID);
+    this.removeById(BREADCRUMB_ID);
 
     this.titleService.setTitle(title);
-
     this.meta.updateTag({ name: 'description', content: description });
+
+    this.meta.updateTag({
+      name: 'robots',
+      content: noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large',
+    });
+
+    // Open Graph
     this.meta.updateTag({ property: 'og:title', content: title });
     this.meta.updateTag({ property: 'og:description', content: description });
     this.meta.updateTag({ property: 'og:type', content: type });
     this.meta.updateTag({ property: 'og:locale', content: 'ka_GE' });
-    this.meta.updateTag({ property: 'og:site_name', content: 'გგზავნა' });
-    this.meta.updateTag({ property: 'og:image', content: finalImage }); // ⬅️ ყოველთვის იქნება
+    this.meta.updateTag({ property: 'og:site_name', content: SITE_NAME });
+    this.meta.updateTag({ property: 'og:image', content: finalImage });
 
-    if (url) this.meta.updateTag({ property: 'og:url', content: url });
-
+    // Twitter
     this.meta.updateTag({ name: 'twitter:card', content: 'summary_large_image' });
     this.meta.updateTag({ name: 'twitter:title', content: title });
     this.meta.updateTag({ name: 'twitter:description', content: description });
     this.meta.updateTag({ name: 'twitter:image', content: finalImage });
 
-    this.meta.updateTag({
-      name: 'robots',
-      content: noindex ? 'noindex, nofollow' : 'index, follow',
-    });
-
-    if (url) this.updateCanonical(url);
+    // og:url და canonical: თუ url არ არის, წინა გვერდისა არ უნდა დარჩეს
+    if (finalUrl) {
+      this.meta.updateTag({ property: 'og:url', content: finalUrl });
+      this.updateCanonical(finalUrl);
+    } else {
+      this.meta.removeTag("property='og:url'");
+      this.removeCanonical();
+    }
   }
 
-  private updateCanonical(url: string) {
-    let link = this.document.querySelector("link[rel='canonical']") as HTMLLinkElement | null;
+  setJsonLd(data: object | object[]): void {
+    this.writeJsonLd(JSON_LD_ID, data);
+  }
+
+  /** ბრეადქრამბის JSON-LD */
+  setBreadcrumb(items: { name: string; url: string }[]): void {
+    this.writeJsonLd(BREADCRUMB_ID, {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: items.map((item, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: item.name,
+        item: this.absolute(item.url),
+      })),
+    });
+  }
+
+  // ---------- private ----------
+
+  private absolute(value?: string): string | undefined {
+    if (!value) return undefined;
+    if (/^https?:\/\//i.test(value)) return value;
+    return value.startsWith('/') ? SITE_URL + value : `${SITE_URL}/${value}`;
+  }
+
+  private updateCanonical(url: string): void {
+    let link = this.document.querySelector<HTMLLinkElement>("link[rel='canonical']");
     if (!link) {
       link = this.document.createElement('link');
       link.setAttribute('rel', 'canonical');
@@ -58,35 +102,20 @@ export class SeoService {
     link.setAttribute('href', url);
   }
 
-  setJsonLd(data: object | object[]) {
-    const existing = this.document.getElementById('json-ld');
-    if (existing) existing.remove();
-
-    const script = this.document.createElement('script');
-    script.id = 'json-ld';
-    script.type = 'application/ld+json';
-    script.text = JSON.stringify(data);
-    this.document.head.appendChild(script);
+  private removeCanonical(): void {
+    this.document.querySelector("link[rel='canonical']")?.remove();
   }
 
-  /** ბრეადქრამბის JSON-LD — გამოსადეგი request/trip დეტალის გვერდებზე */
-  setBreadcrumb(items: { name: string; url: string }[]) {
-    const existing = this.document.getElementById('json-ld-breadcrumb');
-    if (existing) existing.remove();
+  private removeById(id: string): void {
+    this.document.getElementById(id)?.remove();
+  }
 
+  private writeJsonLd(id: string, data: object | object[]): void {
+    this.removeById(id);
     const script = this.document.createElement('script');
-    script.id = 'json-ld-breadcrumb';
+    script.id = id;
     script.type = 'application/ld+json';
-    script.text = JSON.stringify({
-      '@context': 'https://schema.org',
-      '@type': 'BreadcrumbList',
-      itemListElement: items.map((item, i) => ({
-        '@type': 'ListItem',
-        position: i + 1,
-        name: item.name,
-        item: item.url,
-      })),
-    });
+    script.text = JSON.stringify(data);
     this.document.head.appendChild(script);
   }
 }

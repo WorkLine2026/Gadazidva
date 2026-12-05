@@ -30,6 +30,9 @@ import { SupprotTeam } from './Main/supprot-team/supprot-team';
 // პლატფორმის გარდები
 import { nativeOnlyMatch, webOnlyMatch } from './guards/platform.guards';
 
+// SEO landing გვერდები
+import { landingRoutes } from '../app/seo/landing.routes';
+
 export const routes: Routes = [
   { path: '', component: HomeComponent },
   { path: 'home', component: HomeComponent },
@@ -70,5 +73,9 @@ export const routes: Routes = [
   ...adminRoutes,
   { path: 'listing', component: AllListingsComponent },
   { path: 'support', component: SupprotTeam },
+
+  // SEO landing გვერდები (ყოველთვის '**'-მდე!)
+  ...landingRoutes,
+
   { path: '**', redirectTo: 'home' }
 ];

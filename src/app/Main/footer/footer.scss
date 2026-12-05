@@ -1,194 +1,540 @@
 .app-footer {
-  background-color: #0f172a; // მუქი ლურჯი/ნაცრისფერი ტონი
-  color: #94a3b8;
-  padding: 60px 20px 20px 20px;
-  font-family: sans-serif;
-  border-top: 1px solid #1e293b;
+  --ink: #0b1224;
+  --ink-2: #111b33;
+  --orange: #ff7a1a;
+  --teal: #14b8a6;
+  --paper: #f8fafc;
+  --muted: #94a3b8;
+  --line: rgba(255, 255, 255, 0.09);
 
-  .footer-container {
-    max-width: 1100px;
-    margin: 0 auto;
-    display: grid;
-    grid-template-columns: 2fr 1fr 1fr;
-    gap: 40px;
-    padding-bottom: 40px;
+  position: relative;
+  overflow: hidden;
+  padding: 72px 20px 0;
+  color: var(--muted);
+  font-family: 'Noto Sans Georgian', system-ui, sans-serif;
+  background:
+    radial-gradient(900px 340px at 12% -10%, rgba(255, 122, 26, 0.16), transparent 60%),
+    radial-gradient(800px 320px at 92% 0%, rgba(20, 184, 166, 0.16), transparent 60%),
+    linear-gradient(180deg, var(--ink-2), var(--ink));
 
-    @media (max-width: 768px) {
-      grid-template-columns: 1fr; // მობილურებზე ერთ სვეტად ჩამოიშლება
-      gap: 30px;
-    }
+  // ზედა ფერადი ხაზი
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--orange), var(--teal));
   }
-  /* კონტეინერის სტილი */
-.social-buttons {
-  display: flex;
-  gap: 15px; /* ღილაკებს შორის დაშორება */
-  align-items: center;
-}
 
-/* ძირითადი ღილაკის სტილი მუქი ფონისთვის */
-.social-btn {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%; /* მომრგვალებული ფორმა */
-  border: 1px solid rgba(255, 255, 255, 0.15); /* ნაზი თეთრი კანტი */
-  background: rgba(255, 255, 255, 0.05); /* ოდნავ გამჭვირვალე ფონი */
-  color: #ffffff; /* იკონკის საწყისი თეთრი ფერი */
-  font-size: 20px; /* იკონკის ზომა */
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.3s ease-in-out;
-  outline: none;
-  backdrop-filter: blur(5px);
-}
+  .ft-wrap {
+    max-width: 1140px;
+    margin: 0 auto;
+  }
 
-/* Hover ეფექტი — წამოწევა და ნათება */
-
-/* Facebook */
-.social-btn.facebook:hover {
-  background-color: #1877f2;
-  border-color: #1877f2;
-  color: #ffffff;
-  transform: translateY(-4px); /* ოდნავ ზემოთ წამოწევა */
-  box-shadow: 0 8px 20px rgba(24, 119, 242, 0.4); /* ცისფერი ნათება */
-}
-
-/* Instagram */
-.social-btn.instagram:hover {
-  background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
-  border-color: transparent;
-  color: #ffffff;
-  transform: translateY(-4px);
-  box-shadow: 0 8px 20px rgba(220, 39, 67, 0.4); /* ვარდისფერი/გრადიენტული ნათება */
-}
-
-/* LinkedIn */
-.social-btn.linkedin:hover {
-  background-color: #0a66c2;
-  border-color: #0a66c2;
-  color: #ffffff;
-  transform: translateY(-4px);
-  box-shadow: 0 8px 20px rgba(10, 102, 194, 0.4); /* ლურჯი ნათება */
-}
-
-/* დაჭერისას (Active) */
-.social-btn:active {
-  transform: translateY(-1px);
-}
-
-  .footer-column {
+  /* ===== CTA ბარათი ===== */
+  .ft-cta {
     display: flex;
-    flex-direction: column;
-    gap: 15px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 30px 34px;
+    border-radius: 26px;
+    color: #fff;
+    background: linear-gradient(120deg, #ff7a1a, #ff9a48);
+    box-shadow: 0 28px 60px -24px rgba(255, 122, 26, 0.6);
 
-    .column-title {
-      color: #f8fafc;
-      font-size: 1.1rem;
-      font-weight: 600;
-      margin-bottom: 5px;
-      position: relative;
-      
-      &::after {
-        content: '';
-        position: absolute;
-        bottom: -6px;
-        left: 0;
-        width: 35px;
-        height: 2px;
-        background-color: #3b82f6; // ლურჯი ხაზი სათაურების ქვეშ
+    h2 {
+      margin: 0 0 6px;
+      font-size: clamp(1.3rem, 3vw, 1.7rem);
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    p {
+      margin: 0;
+      max-width: 520px;
+      line-height: 1.6;
+      opacity: 0.95;
+    }
+
+    .cta-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 14px 24px;
+      border-radius: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+
+      &:hover {
+        transform: translateY(-3px);
       }
     }
 
-    .footer-links {
-      list-style: none;
-      padding: 0;
-      margin: 0;
+    .btn-light {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.35);
+    }
+
+    .btn-ghost {
+      border: 2px solid rgba(255, 255, 255, 0.75);
+      color: #fff;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.14);
+      }
+    }
+
+    @media (max-width: 820px) {
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 26px 22px;
+    }
+  }
+
+  /* ===== ანიმირებული მარშრუტი ===== */
+  .ft-route {
+    position: relative;
+    height: 84px;
+    margin: 44px 4px 36px;
+
+    .route-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 34px;
+      border-top: 2px dashed rgba(255, 255, 255, 0.22);
+    }
+
+    .truck {
+      position: absolute;
+      top: 10px;
+      left: 0;
+      width: 44px;
+      height: auto;
+      animation: drive 16s linear infinite, bump 0.5s ease-in-out infinite;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+    }
+
+    .stop {
+      position: absolute;
+      top: 26px;
       display: flex;
       flex-direction: column;
+      align-items: center;
       gap: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--paper);
 
-      li {
-        a {
-          color: #94a3b8;
-          text-decoration: none;
-          cursor: pointer;
-          transition: color 0.2s ease;
+      &::before {
+        content: '';
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: var(--ink);
+        border: 3px solid var(--teal);
+        box-shadow: 0 0 0 5px rgba(20, 184, 166, 0.18);
+      }
+    }
 
-          &:hover {
-            color: #3b82f6; // მაუსის მიტანისას გაფერადდება ლურჯად
-          }
+    .stop--start {
+      left: 0;
+      align-items: flex-start;
+    }
+
+    .stop--mid {
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .stop--end {
+      right: 0;
+      align-items: flex-end;
+    }
+  }
+
+  @keyframes drive {
+    from {
+      left: 0;
+    }
+    to {
+      left: calc(100% - 44px);
+    }
+  }
+
+  @keyframes bump {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-1.5px);
+    }
+  }
+
+  /* ===== სვეტები ===== */
+  .ft-grid {
+    display: grid;
+    grid-template-columns: 1.8fr 1fr 1.3fr;
+    gap: 48px;
+    padding-bottom: 36px;
+
+    @media (max-width: 900px) {
+      grid-template-columns: 1fr 1fr;
+      gap: 36px;
+
+      .ft-brand {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 600px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .ft-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .ft-logo {
+    margin: 0;
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    background: linear-gradient(90deg, #fff, #ffd0a8);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .ft-desc {
+    margin: 0;
+    max-width: 420px;
+    line-height: 1.7;
+    font-size: 0.95rem;
+  }
+
+  .ft-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    span {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      color: var(--paper);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--line);
+    }
+  }
+
+  .ft-title {
+    position: relative;
+    margin: 0 0 6px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--paper);
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: -8px;
+      width: 34px;
+      height: 3px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, var(--orange), var(--teal));
+    }
+  }
+
+  .ft-links {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+
+    a {
+      display: inline-block;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.2s ease, transform 0.2s ease;
+
+      &:hover {
+        color: var(--orange);
+        transform: translateX(5px);
+      }
+    }
+  }
+
+  /* კონტაქტები */
+  .ft-contacts {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    a {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.93rem;
+      transition: color 0.2s ease;
+
+      .ico {
+        flex: none;
+        width: 36px;
+        height: 36px;
+        display: grid;
+        place-items: center;
+        border-radius: 11px;
+        color: var(--teal);
+        background: rgba(20, 184, 166, 0.12);
+        border: 1px solid rgba(20, 184, 166, 0.25);
+        transition: background 0.2s ease, color 0.2s ease;
+      }
+
+      &:hover {
+        color: var(--paper);
+
+        .ico {
+          background: var(--orange);
+          border-color: var(--orange);
+          color: #fff;
         }
+      }
+    }
 
-        .work-hours {
-          font-size: 0.9rem;
-          color: #10b981; // მწვანე ფერი სამუშაო საათებისთვის
-          font-weight: 500;
+    .live {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #34d399;
+
+      .dot {
+        position: relative;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #34d399;
+
+        &::after {
+          content: '';
+          position: absolute;
+          inset: -5px;
+          border-radius: 50%;
+          border: 2px solid #34d399;
+          animation: pulse 1.8s ease-out infinite;
         }
       }
     }
   }
 
-  // ბრენდის სვეტის სპეციფიკური სტილები
-  .brand-column {
-    .footer-logo {
-      color: #ffffff;
-      font-size: 1.6rem;
-      font-weight: 700;
+  @keyframes pulse {
+    from {
+      transform: scale(0.5);
+      opacity: 0.9;
+    }
+    to {
+      transform: scale(1.5);
+      opacity: 0;
+    }
+  }
+
+  /* სოციალური ღილაკები */
+  .social-buttons {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .social-btn {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.05);
+    color: #fff;
+    font-size: 19px;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: all 0.25s ease;
+    outline: none;
+    backdrop-filter: blur(6px);
+
+    &:hover {
+      transform: translateY(-4px) rotate(-4deg);
+    }
+
+    &:active {
+      transform: translateY(-1px);
+    }
+
+    &.facebook:hover {
+      background: #1877f2;
+      border-color: #1877f2;
+      box-shadow: 0 10px 22px rgba(24, 119, 242, 0.45);
+    }
+
+    &.instagram:hover {
+      background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+      border-color: transparent;
+      box-shadow: 0 10px 22px rgba(220, 39, 67, 0.45);
+    }
+
+    &.linkedin:hover {
+      background: #0a66c2;
+      border-color: #0a66c2;
+      box-shadow: 0 10px 22px rgba(10, 102, 194, 0.45);
+    }
+  }
+
+  /* ===== მიმართულებების დახურული ბლოკი ===== */
+  .ft-seo {
+    border-top: 1px solid var(--line);
+    padding: 18px 0 6px;
+
+    summary {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: fit-content;
+      cursor: pointer;
+      list-style: none;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--paper);
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      &::before {
+        content: '▸';
+        display: inline-grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 8px;
+        font-size: 0.75rem;
+        color: var(--orange);
+        background: rgba(255, 122, 26, 0.14);
+        transition: transform 0.25s ease;
+      }
+
+      &:hover {
+        color: var(--orange);
+      }
+    }
+
+    &[open] summary::before {
+      transform: rotate(90deg);
+    }
+
+    .ft-seo-links {
+      list-style: none;
+      margin: 16px 0 6px;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+
+      a {
+        display: inline-block;
+        padding: 7px 14px;
+        border-radius: 999px;
+        font-size: 0.82rem;
+        color: var(--muted);
+        text-decoration: none;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--line);
+        transition: all 0.2s ease;
+
+        &:hover {
+          color: #fff;
+          background: var(--orange);
+          border-color: var(--orange);
+          transform: translateY(-2px);
+        }
+      }
+    }
+  }
+
+  /* ===== ქვედა ზოლი ===== */
+  .ft-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 18px;
+    padding: 20px 0 26px;
+    border-top: 1px solid var(--line);
+    font-size: 0.85rem;
+    color: #64748b;
+
+    p {
       margin: 0;
     }
 
-    .brand-description {
-      line-height: 1.6;
-      font-size: 0.95rem;
+    .credit {
+      color: var(--muted);
     }
 
-    .social-links {
-      display: flex;
-      gap: 15px;
-      margin-top: 5px;
+    .to-top {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      border: none;
+      cursor: pointer;
+      color: #fff;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, var(--orange), #ff9a48);
+      box-shadow: 0 10px 22px -8px rgba(255, 122, 26, 0.7);
+      transition: transform 0.2s ease;
 
-      .social-icon {
-        font-size: 1.3rem;
-        text-decoration: none;
-        transition: transform 0.2s ease;
-        cursor: pointer;
-
-        &:hover {
-          transform: translateY(-3px); // მსუბუქი ანიმაცია ზემოთ ასვლისას
-        }
+      &:hover {
+        transform: translateY(-4px);
       }
+    }
+
+    @media (max-width: 700px) {
+      flex-wrap: wrap;
+      justify-content: center;
+      text-align: center;
     }
   }
 
-  // ქვედა პატარა ზოლი საავტორო უფლებებისთვის
-  .footer-bottom {
-    border-top: 1px solid #1e293b;
-    padding-top: 20px;
-    margin-top: 20px;
+  /* მოძრაობის შემცირება (ხელმისაწვდომობა) */
+  @media (prefers-reduced-motion: reduce) {
+    .ft-route .truck {
+      animation: none;
+      left: calc(50% - 22px);
+    }
 
-    .bottom-container {
-      max-width: 1100px;
-      margin: 0 auto;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.85rem;
-      color: #64748b;
-
-      @media (max-width: 576px) {
-        flex-direction: column;
-        gap: 10px;
-        text-align: center;
-      }
-
-      p {
-        margin: 0;
-      }
-
-      .developer-credit {
-        color: #94a3b8;
-      }
+    .ft-contacts .live .dot::after {
+      animation: none;
     }
   }
 }

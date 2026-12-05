@@ -10,6 +10,11 @@ import { CommonModule } from '@angular/common';
   styleUrl: './footer.scss',
 })
 export class FooterComponent {
+   readonly year = new Date().getFullYear();
   constructor(private router: Router) {}
-
+ scrollTop(): void {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
 }
