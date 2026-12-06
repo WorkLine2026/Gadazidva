@@ -1,1182 +1,1147 @@
-// ============================================================
-// Gagzavna.ge — Driver Profile (Android) — Material Design 3
-// ShadowDom. HTML უცვლელია.
-// ============================================================
+// =============================================================
+//  Driver profile (მძღოლის პროფილი) — გადაზიდვა დიზაინის სტილი
+//  თემა: ნარინჯისფერი + მუქი ლურჯი, ბარათები როგორც ბილეთი/ბირკა
+//  ფოკუსი: მძღოლისთვის ყველა მოქმედება ერთ შეხებაზე
+// =============================================================
 
-:host {
-  display: block;
+$orange:        #ff6a00;
+$orange-light:  #ff8a2b;
+$orange-soft:   #fff1e6;
+$navy:          #1b2a6b;
+$blue:          #2f5fd8;
+$blue-soft:     #e8f0ff;
+$green:         #1fa463;
+$green-dark:    #168a52;
+$green-soft:    #e3f6ec;
+$red:           #e11d48;
+$red-soft:      #ffe9ee;
+$text:          #1b2a4e;
+$muted:         #6b7796;
+$line:          #e4eaf6;
+$card:          #ffffff;
+$page-bg:       #eef4ff;
 
-  // ----- Color roles (M3), ბრენდის ნარინჯისფერ/ლურჯზე -----
-  --primary: #b85200;
-  --on-primary: #ffffff;
-  --primary-container: #ffdcc6;
-  --on-primary-container: #381300;
+$radius-lg: 28px;
+$radius-md: 20px;
+$radius-sm: 14px;
 
-  --secondary: #3f51a3;
-  --secondary-container: #dde1ff;
-  --on-secondary-container: #00164f;
+$shadow-card:   0 18px 48px rgba(27, 42, 107, 0.10);
+$shadow-soft:   0 8px 24px rgba(27, 42, 107, 0.08);
+$shadow-orange: 0 10px 24px rgba(255, 106, 0, 0.35);
+$shadow-green:  0 10px 24px rgba(31, 164, 99, 0.32);
 
-  --tertiary-container: #c8f2d4;
-  --on-tertiary-container: #00210f;
+$font: 'Noto Sans Georgian', 'BPG Nino Mtavruli', 'Segoe UI', system-ui, sans-serif;
 
-  --error: #ba1a1a;
-  --error-container: #ffdad6;
-  --on-error-container: #410002;
+@mixin mobile { @media (max-width: 768px) { @content; } }
+@mixin tablet { @media (max-width: 1024px) { @content; } }
 
-  --warn-container: #ffe3b8;
-  --on-warn-container: #3d2400;
-
-  --surface: #fdfbff;
-  --surface-container-low: #f7f5fb;
-  --surface-container: #f1eff6;
-  --surface-container-high: #ebe9f0;
-  --surface-container-highest: #e5e3ea;
-  --on-surface: #1b1b1f;
-  --on-surface-variant: #46464f;
-  --outline: #777680;
-  --outline-variant: #c7c5d0;
-
-  // ----- Elevation -----
-  --elev-1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 1px 3px 1px rgba(0, 0, 0, 0.15);
-  --elev-2: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 6px 2px rgba(0, 0, 0, 0.15);
-  --elev-3: 0 4px 8px 3px rgba(0, 0, 0, 0.15), 0 1px 3px rgba(0, 0, 0, 0.3);
-
-  // ----- Shape -----
-  --r-xs: 4px;
-  --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 16px;
-  --r-xl: 28px;
-}
-
-// ============================================================
-// RESET (მხოლოდ კომპონენტის შიგნით, რომ document.head-ში გადატანისას გლობალურს არ შეეხოს)
-// ============================================================
-.android-profile,
-.android-profile *,
-.android-profile *::before,
-.android-profile *::after {
-  box-sizing: border-box;
-}
-
-.android-profile {
-  button,
-  input {
-    font-family: inherit;
-    -webkit-appearance: none;
-    appearance: none;
-  }
-
-  button {
-    margin: 0;
-    -webkit-user-select: none;
-    user-select: none;
-    touch-action: manipulation;
-  }
-
-  h1, h2, h3, p {
-    margin: 0;
-  }
-
-  :focus-visible {
-    outline: 3px solid var(--secondary);
-    outline-offset: 2px;
-  }
-}
-
-// ============================================================
-// KEYFRAMES
-// ============================================================
-@keyframes m3-fade {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-@keyframes m3-sheet {
-  from { transform: translateY(100%); }
-  to   { transform: translateY(0); }
-}
-@keyframes m3-pop {
-  from { opacity: 0; transform: scale(0.92); }
-  to   { opacity: 1; transform: scale(1); }
-}
-@keyframes m3-rise {
-  from { opacity: 0; transform: translateY(10px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-@keyframes m3-spin {
-  to { transform: rotate(360deg); }
-}
-
-// ============================================================
-// RIPPLE / STATE LAYER (სუფთა CSS, JS არ სჭირდება)
-// ============================================================
-@mixin ripple($opacity: 0.14) {
-  position: relative;
-
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    background: radial-gradient(circle, currentColor 0 70%, transparent 71%) center / 0% 0% no-repeat;
-    opacity: 0;
-    transition: opacity 0.4s ease, background-size 0s linear 0.4s;
-  }
-
-  &:active:not(:disabled)::after {
-    background-size: 320% 320%;
-    opacity: $opacity;
-    transition: background-size 0.45s ease-out, opacity 0.1s linear;
-  }
-}
-
-// ============================================================
-// PAGE
-// ============================================================
-.android-profile {
-  position: relative;
-  min-height: 100vh;
-  min-height: 100dvh;
-  padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
-  overflow-x: clip;
-  background: var(--surface);
-  color: var(--on-surface);
-  font-family: Roboto, 'Noto Sans Georgian', 'FiraGO', system-ui, -apple-system, sans-serif;
-  font-size: 14px;
-  line-height: 20px;
-  letter-spacing: 0.25px;
-  -webkit-font-smoothing: antialiased;
-  -webkit-tap-highlight-color: transparent;
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-  overscroll-behavior-y: contain;
-
-  > section,
-  > ng-container > section {
-    margin: 16px 16px 0;
-  }
-}
-
-// ============================================================
-// TOP APP BAR (center-aligned, M3)
-// ============================================================
-.top-app-bar {
-  position: sticky;
-  top: 0;
-  z-index: 50;
-  display: flex;
-  align-items: center;
-  height: calc(64px + env(safe-area-inset-top, 0px));
-  padding: env(safe-area-inset-top, 0px) 4px 0;
-  background: var(--surface-container);
-  box-shadow: 0 1px 0 var(--outline-variant);
-
-  &__title {
-    flex: 1;
-    text-align: center;
-    font-size: 22px;
-    line-height: 28px;
-    font-weight: 500;
-    letter-spacing: 0;
-    color: var(--on-surface);
-  }
-}
-
-.icon-btn {
-  @include ripple(0.12);
-  flex: none;
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--on-surface-variant);
-  cursor: pointer;
-
-  svg {
-    width: 24px;
-    height: 24px;
-  }
-
-  .badge {
-    position: absolute;
-    top: 6px;
-    right: 4px;
-    z-index: 1;
-    min-width: 16px;
-    height: 16px;
-    padding: 0 4px;
-    display: grid;
-    place-items: center;
-    border-radius: 8px;
-    background: var(--error);
-    color: #fff;
-    font-size: 11px;
-    line-height: 16px;
-    font-weight: 500;
-    letter-spacing: 0.5px;
-  }
-}
-
-// ============================================================
-// LOADING
-// ============================================================
-.loading-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  padding: 96px 24px;
-  color: var(--on-surface-variant);
-  font-size: 14px;
-
-  .spinner {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    border: 5px solid var(--primary-container);
-    border-top-color: var(--primary);
-    animation: m3-spin 0.9s linear infinite;
-  }
-}
-
-.loading-inline {
-  padding: 20px;
-  text-align: center;
-  color: var(--on-surface-variant);
-}
-
-// ============================================================
-// BUTTONS (M3: pill, 40dp)
-// ============================================================
-.btn-filled,
-.btn-tonal,
-.btn-text {
-  @include ripple();
+@mixin pill-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 40px;
-  padding: 0 24px;
-  border: 0;
-  border-radius: 20px;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 500;
-  letter-spacing: 0.1px;
-  white-space: nowrap;
+  border-radius: 999px;
+  font-family: inherit;
+  font-weight: 800;
   cursor: pointer;
-  transition: box-shadow 0.2s ease, background-color 0.2s ease;
+  text-decoration: none;
+  transition: transform 0.2s, box-shadow 0.2s, background 0.2s, color 0.2s;
 
-  &:disabled {
-    cursor: not-allowed;
-    background: rgba(27, 27, 31, 0.12);
-    color: rgba(27, 27, 31, 0.38);
-    box-shadow: none;
+  &:hover:not(:disabled) { transform: translateY(-2px); }
+  &:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
+}
+
+:host { display: block; }
+
+// -------------------------------------------------------------
+//  SHELL
+// -------------------------------------------------------------
+.profile-shell {
+  position: relative;
+  min-height: 100vh;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 28px 20px 120px;
+  font-family: $font;
+  color: $text;
+
+  &::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    background:
+      radial-gradient(1000px 420px at 75% -8%, #cfe0ff 0%, transparent 60%),
+      linear-gradient(180deg, #e6f0ff 0%, #f4f8ff 50%, #ffffff 100%);
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  .field__input:focus-visible {
+    outline: 3px solid rgba($blue, 0.45);
+    outline-offset: 2px;
+  }
+
+  @include mobile { padding: 18px 14px 120px; }
+}
+
+// -------------------------------------------------------------
+//  HEADER
+// -------------------------------------------------------------
+.route-header {
+  margin-bottom: 24px;
+
+  &__path {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 260px;
+    margin-bottom: 14px;
+
+    .waypoint {
+      width: 14px;
+      height: 14px;
+      flex: 0 0 14px;
+      border-radius: 50%;
+      background: #fff;
+      border: 3px solid $blue;
+      box-shadow: 0 0 0 4px rgba($blue, 0.15);
+
+      &--end {
+        border-color: $orange;
+        box-shadow: 0 0 0 4px rgba($orange, 0.2);
+        background: $orange;
+      }
+    }
+
+    .dash-line {
+      flex: 1;
+      border-top: 3px dashed $orange;
+      opacity: 0.6;
+      filter: drop-shadow(0 0 4px rgba($orange, 0.5));
+    }
+  }
+
+  &__row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  &__eyebrow {
+    display: inline-block;
+    margin-bottom: 8px;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: $orange-soft;
+    color: $orange;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: clamp(28px, 4.4vw, 44px);
+    line-height: 1.15;
+    font-weight: 900;
+    color: $navy;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
   }
 }
 
-.btn-filled {
-  background: var(--primary);
-  color: var(--on-primary);
-  box-shadow: var(--elev-1);
+.btn-ghost {
+  @include pill-btn;
+  padding: 10px 20px;
+  border: 1.5px solid $navy;
+  background: rgba(255, 255, 255, 0.85);
+  color: $navy;
+  font-size: 14px;
 
-  svg { flex: none; }
-}
+  &:hover:not(:disabled) { background: $navy; color: #fff; }
 
-.btn-tonal {
-  background: var(--secondary-container);
-  color: var(--on-secondary-container);
-}
-
-.btn-text {
-  padding: 0 12px;
-  background: transparent;
-  color: var(--secondary);
-
-  &.danger {
-    color: var(--error);
+  &--icon {
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    font-size: 20px;
+    line-height: 1;
   }
 }
 
-.btn-sm {
-  min-height: 36px;
-  padding: 0 16px;
-  gap: 6px;
-  border-radius: 18px;
-  font-size: 13px;
+// -------------------------------------------------------------
+//  GRID — მთავარი სვეტი მარცხნივ/ზემოთ, პროფილი მარჯვნივ/ქვემოთ
+// -------------------------------------------------------------
+.profile-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 24px;
+  align-items: start;
 
-  &.btn-text {
-    padding: 0 12px;
-  }
+  @include tablet { grid-template-columns: 1fr; }
 }
 
-.mini-badge {
-  display: inline-grid;
-  place-items: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 10px;
-  background: var(--primary);
-  color: var(--on-primary);
-  font-size: 11px;
-  line-height: 20px;
-  font-weight: 500;
-}
-
-.actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-// ============================================================
-// HERO CARD (elevated card)
-// ============================================================
-.hero-card {
+.profile-sidebar-column {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;              // ← ბარათი შიგთავსის გამო აღარ გაიწელება
-  padding: 24px 16px 16px;
-  text-align: center;
-  background: var(--surface-container-low);
-  border-radius: var(--r-xl);
-  box-shadow: var(--elev-1);
-  animation: m3-rise 0.35s ease both;
+  gap: 20px;
+  position: sticky;
+  top: 20px;
 
-  &__avatar {
-    width: 88px;
-    height: 88px;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: var(--primary-container);
-    color: var(--on-primary-container);
-    font-size: 32px;
-    line-height: 40px;
-    font-weight: 500;
-    letter-spacing: 1px;
+  @include tablet { position: static; }
+}
+
+.profile-main-column {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+// -------------------------------------------------------------
+//  QUICK ACTIONS — დესკტოპზე ზემოთ, მობილურზე ქვემოთ ფიქსირებული
+// -------------------------------------------------------------
+.quick-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+
+  @include mobile {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 900;
+    gap: 8px;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid $line;
+    box-shadow: 0 -10px 30px rgba(27, 42, 107, 0.12);
+  }
+}
+
+.qa {
+  @include pill-btn;
+  position: relative;
+  min-height: 58px;
+  padding: 10px 14px;
+  border: 1.5px solid $navy;
+  border-radius: $radius-md;
+  background: #fff;
+  color: $navy;
+  font-size: 14px;
+
+  &__icon { font-size: 22px; line-height: 1; }
+
+  &:hover:not(:disabled) { background: $navy; color: #fff; }
+
+  &--primary {
+    border-color: transparent;
+    background: linear-gradient(135deg, $orange-light, $orange);
+    color: #fff;
+    box-shadow: $shadow-orange;
+    &:hover:not(:disabled) { background: linear-gradient(135deg, $orange, $orange-light); color: #fff; }
   }
 
-  &__info {
+  &.has-unread { animation: unread-pulse 2.2s ease-in-out infinite; border-color: $orange; }
+
+  @include mobile {
+    flex-direction: column;
+    gap: 2px;
+    min-height: 56px;
+    padding: 6px 4px;
+    font-size: 11.5px;
+    border-radius: 16px;
+
+    .qa__icon { font-size: 20px; }
+  }
+}
+
+.unread-badge {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
+  background: $orange;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+
+  .qa & { position: absolute; top: 6px; right: 8px; }
+}
+
+@keyframes unread-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba($orange, 0.0); }
+  50%      { box-shadow: 0 0 0 6px rgba($orange, 0.2); }
+}
+
+// -------------------------------------------------------------
+//  TABS
+// -------------------------------------------------------------
+.tabs {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  border-radius: 999px;
+  border: 1px solid $line;
+  box-shadow: $shadow-soft;
+
+  @include mobile { gap: 2px; padding: 4px; }
+}
+
+.tab {
+  @include pill-btn;
+  position: relative;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  color: $muted;
+  font-size: 14px;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) { transform: none; background: $blue-soft; color: $navy; }
+
+  &.is-active {
+    background: linear-gradient(135deg, $navy, $blue);
+    color: #fff;
+    box-shadow: 0 8px 18px rgba($navy, 0.28);
+  }
+
+  &__count {
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 999px;
+    background: rgba($navy, 0.12);
+    color: inherit;
+    font-size: 12px;
+    font-weight: 900;
+
+    &--hot { background: $orange; color: #fff; animation: unread-pulse 2.2s ease-in-out infinite; }
+  }
+
+  .is-active &__count { background: rgba(255, 255, 255, 0.25); }
+  .is-active &__count--hot { background: $orange; }
+
+  @include mobile {
+    flex-direction: column;
+    gap: 0;
+    min-height: 54px;
+    padding: 6px 2px;
+    font-size: 11.5px;
+
+    .tab__count { position: absolute; top: 2px; right: 4px; min-width: 18px; height: 18px; font-size: 10.5px; }
+  }
+}
+
+.tab-panel { display: flex; flex-direction: column; gap: 14px; animation: fade-in 0.2s ease both; }
+
+.sub-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 0;
+  font-size: 17px;
+  font-weight: 900;
+  color: $navy;
+
+  &:first-child { margin-top: 0; }
+
+  &__count {
+    min-width: 24px;
+    height: 24px;
+    padding: 0 7px;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 999px;
+    background: $orange;
+    color: #fff;
+    font-size: 12px;
+  }
+}
+
+// -------------------------------------------------------------
+//  TAG CARD (ბირკა)
+// -------------------------------------------------------------
+.tag-card {
+  position: relative;
+  padding: 52px 22px 22px;
+  background: $card;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-card;
+  overflow: hidden;
+
+  &__strap {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 46px;
+    height: 34px;
+    transform: translateX(-50%);
+    background: linear-gradient(180deg, $navy, $blue);
+    border-radius: 0 0 10px 10px;
+  }
+
+  &__grommet {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    width: 16px;
+    height: 16px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: inset 0 2px 4px rgba(27, 42, 107, 0.35);
+  }
+
+  &__top {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
-    max-width: 100%;
+    text-align: center;
+    gap: 6px;
+    padding-bottom: 20px;
   }
 
-  &__name {
-    font-size: 24px;
-    line-height: 32px;
-    font-weight: 500;
-    letter-spacing: 0;
-    color: var(--on-surface);
-    overflow-wrap: anywhere;
+  &__avatar {
+    width: 84px;
+    height: 84px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 6px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, $orange-light, $orange);
+    color: #fff;
+    font-size: 30px;
+    font-weight: 900;
+    box-shadow: $shadow-orange, 0 0 0 5px #fff, 0 0 0 7px rgba($orange, 0.25);
   }
 
-  &__email {
-    font-size: 14px;
-    color: var(--on-surface-variant);
-    overflow-wrap: anywhere;
-  }
+  &__name  { font-size: 21px; font-weight: 900; color: $navy; }
+  &__email { font-size: 13px; color: $muted; word-break: break-all; }
 
-  // assist chip
-  &__role {
+  &__stamp {
     margin-top: 6px;
-    height: 32px;
-    padding: 0 14px;
-    display: inline-flex;
-    align-items: center;
-    border-radius: var(--r-sm);
-    background: var(--secondary-container);
-    color: var(--on-secondary-container);
-    font-size: 13px;
-    font-weight: 500;
-    letter-spacing: 0.1px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 800;
+    border: 1.5px solid currentColor;
+
+    &.stamp--driver { color: $orange; background: $orange-soft; }
   }
 
-  // status chip
-  &__status {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 32px;
-    padding: 4px 14px;
-    border-radius: var(--r-sm);
-    background: var(--warn-container);
-    color: var(--on-warn-container);
-    font-size: 13px;
-    font-weight: 500;
+  &__perforation {
+    position: relative;
+    height: 0;
+    margin: 0 -22px 20px;
+    border-top: 2px dashed $line;
 
-    .dot {
-      flex: none;
-      width: 8px;
-      height: 8px;
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      top: -11px;
+      width: 22px;
+      height: 22px;
       border-radius: 50%;
-      background: currentColor;
+      background: $page-bg;
     }
-
-    &.verified {
-      background: var(--tertiary-container);
-      color: var(--on-tertiary-container);
-    }
+    &::before { left: -11px; }
+    &::after  { right: -11px; }
   }
 
-  &__phone {
-    font-size: 16px;
-    line-height: 24px;
-    font-weight: 500;
-    letter-spacing: 0.5px;
-    color: var(--on-surface);
-  }
+  &__status { margin-bottom: 18px; text-align: center; }
 
   &__stats {
-    display: flex;
-    justify-content: center;
-    width: 100%;
-  }
-
-  // ორი ღილაკი ბარათის შუაში, ტოლი სიგანით
-  &__actions {
-    width: 100%;
     display: grid;
-    // minmax(0, 1fr) — სვეტებს ბარათის გარეთ გასვლას უკრძალავს
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    justify-content: center;
-    align-items: center;
+    grid-template-columns: repeat(3, 1fr);
     gap: 8px;
-    margin-top: 4px;
-
-    > button {
-      width: 100%;
-      min-width: 0;
-      padding: 0 12px;
-      gap: 6px;
-      font-size: 13px;
-      justify-content: center;
-      text-align: center;
-    }
+    margin-bottom: 16px;
   }
+
+  &__edit { width: 100%; }
 }
 
 .rating-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+
+  &__text { font-size: 13px; font-weight: 800; color: $navy; }
+  &__text--empty { font-weight: 600; color: $muted; }
+}
+
+.status-line {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 4px;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
 
-  &__text {
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--on-surface);
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.7);
+  }
 
-    &--empty {
-      font-weight: 400;
-      color: var(--on-surface-variant);
-    }
+  &--ok   { background: $green-soft;  color: $green; }
+  &--warn { background: $orange-soft; color: $orange; }
+}
+
+.status-phone {
+  margin-top: 8px;
+  font-size: 18px;
+  font-weight: 900;
+  color: $navy;
+  letter-spacing: 0.02em;
+}
+
+.btn-tag {
+  @include pill-btn;
+  min-height: 48px;
+  padding: 10px 18px;
+  font-size: 14px;
+  border: 1.5px solid transparent;
+
+  &--outline {
+    background: #fff;
+    border-color: $navy;
+    color: $navy;
+    &:hover:not(:disabled) { background: $navy; color: #fff; }
   }
 }
 
-// outlined mini-card
 .stat-chip {
-  min-width: 128px;
-  padding: 10px 24px;
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--r-lg);
-  background: var(--surface);
+  padding: 12px 6px;
+  text-align: center;
+  border-radius: $radius-sm;
+  background: $blue-soft;
 
-  &__value {
-    font-size: 28px;
-    line-height: 36px;
-    font-weight: 500;
-    letter-spacing: 0;
-    color: var(--primary);
-  }
+  &__value { font-size: 20px; font-weight: 900; color: $navy; line-height: 1.2; }
+  &__label { margin-top: 2px; font-size: 11.5px; color: $muted; font-weight: 600; }
 
-  &__label {
-    font-size: 12px;
-    line-height: 16px;
-    letter-spacing: 0.5px;
-    color: var(--on-surface-variant);
-  }
+  &--accent { background: $orange-soft; .stat-chip__value { color: $orange; } }
 }
 
-// ============================================================
-// SURFACE CARD (ავტომობილი / რედაქტირება)
-// ============================================================
-.surface-card {
-  padding: 16px;
-  background: var(--surface-container-low);
-  border-radius: var(--r-lg);
-  box-shadow: var(--elev-1);
-  animation: m3-rise 0.4s ease both;
+// -------------------------------------------------------------
+//  MANIFEST (ავტომობილი)
+// -------------------------------------------------------------
+.manifest-card {
+  padding: 22px;
+  background: $card;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-card;
+
+  &__title { margin-bottom: 16px; font-size: 16px; font-weight: 800; color: $navy; }
+}
+
+.manifest-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.manifest-item {
+  padding: 14px;
+  border-radius: $radius-sm;
+  background: linear-gradient(180deg, #fbfdff, #f4f8ff);
+  border: 1px solid $line;
+
+  &__label { font-size: 12px; color: $muted; margin-bottom: 6px; }
+  &__value { font-size: 15px; font-weight: 800; color: $text; }
+}
+
+.plate-chip {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 8px;
+  border: 2px solid $navy;
+  background: #fff;
+  color: $navy;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.skeleton-block {
+  padding: 40px 20px;
+  text-align: center;
+  border-radius: $radius-md;
+  background: linear-gradient(90deg, #f1f5ff 25%, #e4ecff 50%, #f1f5ff 75%);
+  background-size: 200% 100%;
+  color: $muted;
+  font-weight: 700;
+  animation: shimmer 1.6s linear infinite;
+}
+
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+// -------------------------------------------------------------
+//  FORM PANEL
+// -------------------------------------------------------------
+.form-panel {
+  padding: 28px;
+  background: $card;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-card;
+  border-top: 5px solid $orange;
 
   &__header {
+    margin-bottom: 22px;
+
+    h3 { margin: 6px 0 4px; font-size: 24px; font-weight: 900; color: $navy; }
+    p  { margin: 0; color: $muted; font-size: 14px; }
+  }
+
+  &__eyebrow {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: $orange-soft;
+    color: $orange;
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  &__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+
+  @include mobile { padding: 18px; border-radius: $radius-md; }
+}
+
+.profile-form { display: flex; flex-direction: column; gap: 18px; }
+
+.field-grid {
+  display: grid;
+  gap: 16px;
+
+  &--2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    @include mobile { grid-template-columns: 1fr; }
+  }
+
+  &__divider {
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-bottom: 16px;
+    margin: 6px 0 -2px;
+    font-size: 14px;
+    font-weight: 800;
+    color: $navy;
 
-    h3 {
-      font-size: 18px;
-      line-height: 24px;
-      font-weight: 500;
-      letter-spacing: 0.1px;
-      color: var(--on-surface);
-    }
-  }
-
-  &__icon {
-    width: 40px;
-    height: 40px;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: var(--primary-container);
-    font-size: 20px;
-  }
-}
-
-.vehicle-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.vehicle-item {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  padding: 12px 16px;
-  border-radius: var(--r-md);
-  background: var(--surface-container-high);
-
-  .label {
-    font-size: 12px;
-    line-height: 16px;
-    letter-spacing: 0.5px;
-    color: var(--on-surface-variant);
-  }
-
-  .value {
-    font-size: 16px;
-    line-height: 24px;
-    font-weight: 500;
-    color: var(--on-surface);
-    overflow-wrap: anywhere;
-  }
-
-  // სახელმწიფო ნომრის ნიშანი
-  .plate {
-    margin-top: 2px;
-    padding: 2px 10px;
-    border: 2px solid var(--on-surface);
-    border-radius: 6px;
-    background: #fff;
-    font-size: 15px;
-    letter-spacing: 1.5px;
-  }
-}
-
-// ============================================================
-// EDIT FORM (M3 filled text field)
-// ============================================================
-.edit-panel {
-  box-shadow: none;
-  border: 2px solid var(--primary-container);
-  background: var(--surface);
-}
-
-.edit-form {
-  display: flex;
-  flex-direction: column;
-}
-
-.form-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: 12px;
-
-  @media (max-width: 400px) {
-    grid-template-columns: 1fr;
+    &::after { content: ''; flex: 1; border-top: 2px dashed $line; }
   }
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin-bottom: 16px;
+  gap: 6px;
 
-  label {
-    padding-left: 4px;
-    font-size: 12px;
-    line-height: 16px;
-    font-weight: 500;
-    letter-spacing: 0.4px;
-    color: var(--on-surface-variant);
-  }
+  &__label { font-size: 13px; font-weight: 700; color: $muted; }
 
-  input {
+  &__input {
     width: 100%;
-    height: 56px;
-    padding: 0 16px;
-    border: 0;
-    border-bottom: 1px solid var(--outline);
-    border-radius: var(--r-xs) var(--r-xs) 0 0;
-    background: var(--surface-container-highest);
-    color: var(--on-surface);
-    font-size: 16px; // ავტო-ზუმის თავიდან ასაცილებლად
-    line-height: 24px;
-    letter-spacing: 0.5px;
-    caret-color: var(--primary);
-    outline: none;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    padding: 13px 16px;
+    border-radius: $radius-sm;
+    border: 1.5px solid $line;
+    background: #f9fbff;
+    color: $text;
+    font-family: inherit;
+    font-size: 16px; // iOS-ზე zoom-ს თავიდან ასაცილებლად
+    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
 
     &:focus {
-      border-bottom-color: var(--primary);
-      box-shadow: inset 0 -1px 0 var(--primary);
+      outline: none;
+      background: #fff;
+      border-color: $orange;
+      box-shadow: 0 0 0 4px rgba($orange, 0.15);
     }
 
-    &.invalid {
-      border-bottom-color: var(--error);
-      box-shadow: inset 0 -1px 0 var(--error);
-      caret-color: var(--error);
-    }
-
-    &:disabled {
-      background: rgba(27, 27, 31, 0.06);
-      color: rgba(27, 27, 31, 0.38);
-      border-bottom-color: rgba(27, 27, 31, 0.2);
-    }
+    &:disabled { background: #eef1f8; color: $muted; cursor: not-allowed; }
   }
 
-  .hint {
-    padding-left: 16px;
-    font-size: 12px;
-    line-height: 16px;
-    letter-spacing: 0.4px;
-    color: var(--error);
-  }
+  &__hint { font-size: 12.5px; font-weight: 600; color: $red; }
 }
 
-.divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 4px 0 16px;
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 500;
-  letter-spacing: 0.5px;
-  color: var(--primary);
-
-  &::before,
-  &::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: var(--outline-variant);
-  }
-}
-
-.form-actions {
-  display: flex;
-  flex-direction: row-reverse; // ძირითადი ქმედება მარჯვნივ, როგორც Android-ზე
-  gap: 8px;
-  margin-top: 8px;
-
-  > button {
-    flex: 1;
-  }
-}
-
-.error-banner {
-  margin-top: 16px;
-  padding: 12px 16px;
-  border-radius: var(--r-md);
-  background: var(--error-container);
-  color: var(--on-error-container);
+// -------------------------------------------------------------
+//  BUTTONS
+// -------------------------------------------------------------
+.btn-primary {
+  @include pill-btn;
+  padding: 12px 24px;
+  border: 0;
+  background: linear-gradient(135deg, $orange-light, $orange);
+  color: #fff;
   font-size: 14px;
-  line-height: 20px;
+  box-shadow: $shadow-orange;
+
+  &--danger { background: linear-gradient(135deg, #f43f5e, $red); box-shadow: 0 10px 24px rgba($red, 0.3); }
 }
 
-// ============================================================
-// SECTIONS & LIST CARDS
-// ============================================================
-.section-header {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  margin: 8px 4px 12px;
+.btn-secondary {
+  @include pill-btn;
+  padding: 11px 22px;
+  border: 1.5px solid $navy;
+  background: #fff;
+  color: $navy;
+  font-size: 14px;
 
-  h3 {
-    flex: 1 1 180px;
-    min-width: 0;
-    font-size: 16px;
-    line-height: 24px;
-    font-weight: 500;
-    letter-spacing: 0.15px;
-    color: var(--on-surface);
-  }
-
-  .actions {
-    margin-left: auto;
-  }
+  &:hover:not(:disabled) { background: $navy; color: #fff; }
 }
 
-.card-list {
+// ✅ დიდი ღილაკები მოქმედებებისთვის
+.btn-accept {
+  @include pill-btn;
+  min-height: 52px;
+  padding: 12px 18px;
+  border: 0;
+  background: linear-gradient(135deg, #2cc47f, $green);
+  color: #fff;
+  font-size: 15px;
+  box-shadow: $shadow-green;
+}
+
+.btn-reject {
+  @include pill-btn;
+  min-height: 52px;
+  padding: 12px 18px;
+  border: 1.5px solid rgba($red, 0.35);
+  background: $red-soft;
+  color: $red;
+  font-size: 15px;
+
+  &:hover:not(:disabled) { background: $red; color: #fff; border-color: $red; }
+}
+
+.btn-call {
+  @include pill-btn;
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 8px 16px;
+  border: 1.5px solid $blue;
+  background: $blue-soft;
+  color: $navy;
+  font-size: 14px;
+
+  &:hover { background: $blue; color: #fff; }
+}
+
+.btn-toggle {
+  @include pill-btn;
+  padding: 9px 16px;
+  border: 1.5px solid $line;
+  background: #fff;
+  color: $navy;
+  font-size: 13px;
+}
+
+.btn-details {
+  @include pill-btn;
+  padding: 9px 16px;
+  border: 1.5px solid $navy;
+  background: transparent;
+  color: $navy;
+  font-size: 13px;
+
+  &:hover:not(:disabled) { background: $navy; color: #fff; }
+}
+
+.btn-delete {
+  @include pill-btn;
+  padding: 9px 14px;
+  border: 1.5px solid rgba($red, 0.35);
+  background: $red-soft;
+  color: $red;
+  font-size: 13px;
+
+  &:hover:not(:disabled) { background: $red; color: #fff; border-color: $red; }
+}
+
+.reviewed-badge {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: $orange-soft;
+  color: $orange;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.alert-error {
+  padding: 12px 16px;
+  border-radius: $radius-sm;
+  background: $red-soft;
+  border-left: 4px solid $red;
+  color: $red;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+// -------------------------------------------------------------
+//  STUB CARD (ბილეთი)
+// -------------------------------------------------------------
+.stub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 18px;
+
+  @include mobile { grid-template-columns: 1fr; }
+}
+
+.stub-card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
+  overflow: hidden;
+  background: #fff;
+  border-radius: $radius-md;
+  border: 1px solid $line;
+  box-shadow: $shadow-soft;
+  animation: stub-in 0.4s ease both;
+  transition: box-shadow 0.2s, transform 0.2s;
 
-.list-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 16px;
-  background: var(--surface-container-low);
-  border-radius: var(--r-lg);
-  box-shadow: var(--elev-1);
-  animation: m3-rise 0.35s ease both;
+  &:hover { box-shadow: $shadow-card; }
 
-  p {
-    font-size: 14px;
-    line-height: 22px;
-    letter-spacing: 0.25px;
-    color: var(--on-surface-variant);
+  // ახალი მოთხოვნები — ნარინჯისფერი ზედა ზოლი
+  &--action { border-top: 4px solid $orange; }
 
-    strong {
-      font-weight: 500;
-      color: var(--on-surface);
-    }
+  &__media {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: $blue-soft;
+    overflow: hidden;
+
+    img { width: 100%; height: 100%; object-fit: cover; display: block; }
   }
 
-  .message {
-    padding: 8px 12px;
-    border-radius: var(--r-sm);
-    background: var(--surface-container-high);
-    color: var(--on-surface-variant);
-    font-style: italic;
+  &__media-placeholder {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    font-size: 44px;
+    background: linear-gradient(135deg, $blue-soft, $orange-soft);
   }
 
-  &.clickable {
-    @include ripple(0.08);
-    cursor: pointer;
-    color: var(--on-surface);
-
-    p { position: relative; z-index: 1; }
-  }
-
-  .waiting {
-    display: inline-flex;
-    align-items: center;
-    min-height: 32px;
-    padding: 4px 12px;
-    border-radius: var(--r-sm);
-    background: var(--warn-container);
-    color: var(--on-warn-container);
-    font-size: 13px;
-    font-weight: 500;
-  }
-
-  .reviewed-badge {
-    display: inline-flex;
-    align-items: center;
-    min-height: 32px;
-    padding: 4px 12px;
-    border-radius: var(--r-sm);
-    background: var(--tertiary-container);
-    color: var(--on-tertiary-container);
-    font-size: 13px;
-    font-weight: 500;
-  }
-
-  .link {
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--secondary);
-  }
-
-  .time,
-  .id {
+  &__media-count {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba($navy, 0.8);
+    color: #fff;
     font-size: 12px;
-    line-height: 16px;
-    letter-spacing: 0.4px;
-    color: var(--on-surface-variant);
+    font-weight: 800;
+  }
+
+  &__route {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 18px 6px;
+  }
+
+  &__body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 18px 16px;
+
+    p { margin: 0; font-size: 14px; line-height: 1.6; color: $muted; }
+    strong { color: $navy; font-weight: 800; }
+    .quote { font-style: italic; padding: 8px 12px; border-radius: 10px; background: #f4f8ff; color: $text; }
+  }
+
+  &__info {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  &__earnings {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: $radius-sm;
+    background: $green-soft;
+    color: $green;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  &__earnings-value { font-size: 15px; font-weight: 900; }
+
+  &__tear {
+    position: relative;
+    height: 0;
+    border-top: 2px dashed $line;
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      top: -11px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #f2f7ff;
+      border: 1px solid $line;
+    }
+    &::before { left: -12px; }
+    &::after  { right: -12px; }
   }
 
   &__footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 10px;
     flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 4px;
-    padding-top: 8px;
-    border-top: 1px solid var(--outline-variant);
-  }
-}
-
-// მარშრუტი: ● საიდან ···· სად ○
-.route {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 500;
-  letter-spacing: 0.15px;
-  color: var(--on-surface);
-
-  span:not(.arrow) {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    overflow-wrap: anywhere;
+    padding: 12px 18px;
+    font-size: 13px;
+    font-weight: 700;
+    color: $muted;
   }
 
-  span:first-child::before,
-  span:last-child::after {
-    content: '';
-    flex: none;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    box-sizing: border-box;
-  }
+  &__id { font-size: 12.5px; font-weight: 700; color: $muted; letter-spacing: 0.02em; }
 
-  span:first-child::before {
-    background: var(--primary);
-  }
+  &__footer-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-  span:last-child::after {
-    border: 2px solid var(--secondary);
-    background: var(--surface);
-  }
-
-  .arrow {
-    flex: 1;
-    min-width: 20px;
-    height: 0;
-    font-size: 0;
-    border-top: 2px dotted var(--outline);
-  }
-}
-
-// ============================================================
-// TRIP CARD
-// ============================================================
-.trip-card {
-  padding: 0;
-  gap: 0;
-  overflow: hidden;
-
-  > *:not(.trip-media) {
-    margin-left: 16px;
-    margin-right: 16px;
-  }
-
-  .route { margin-top: 16px; }
-  .trip-meta { margin-top: 12px; }
-  .earnings { margin-top: 8px; }
-
-  .list-card__footer {
-    margin-top: 12px;
-    margin-bottom: 8px;
-  }
-}
-
-.trip-media {
-  position: relative;
-  aspect-ratio: 16 / 9;
-  background: var(--secondary-container);
-
-  img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  &__placeholder {
-    position: absolute;
-    inset: 0;
+  // დიდი ღილაკების ზოლი ბარათის ბოლოს
+  &__actions {
     display: grid;
-    place-items: center;
-    font-size: 48px;
-  }
+    grid-template-columns: 1.4fr 1fr;
+    gap: 10px;
+    padding: 0 18px 18px;
 
-  &__count {
-    position: absolute;
-    right: 12px;
-    bottom: 12px;
-    min-width: 32px;
-    padding: 2px 10px;
-    border-radius: 12px;
-    background: rgba(0, 0, 0, 0.6);
-    color: #fff;
-    font-size: 12px;
-    line-height: 20px;
-    font-weight: 500;
-    text-align: center;
+    &--single { grid-template-columns: 1fr; padding-top: 14px; }
   }
 }
 
-.trip-meta {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+.type-tag {
+  padding: 8px 18px;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
 
-  > div {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 10px 12px;
-    border-radius: var(--r-md);
-    background: var(--surface-container-high);
-  }
-
-  > div:first-child {
-    grid-column: 1 / -1;
-  }
-
-  .label {
-    font-size: 12px;
-    line-height: 16px;
-    letter-spacing: 0.4px;
-    color: var(--on-surface-variant);
-  }
-
-  .value {
-    font-size: 14px;
-    line-height: 20px;
-    font-weight: 500;
-    color: var(--on-surface);
-  }
+  &--trip   { background: $orange-soft; color: $orange; }
+  &--offer  { background: $blue-soft;   color: $navy; }
+  &--active { background: $green-soft;  color: $green-dark; }
 }
 
-.earnings {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: var(--r-md);
-  background: var(--tertiary-container);
-  color: var(--on-tertiary-container);
+@keyframes stub-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.route-dot {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 12px;
+  border-radius: 50%;
+  border: 3px solid $blue;
+  background: #fff;
+
+  &--to { border-color: $orange; background: $orange; }
+}
+
+.route-name { font-size: 15px; font-weight: 800; color: $navy; white-space: nowrap; }
+
+.route-track { flex: 1; min-width: 16px; border-top: 2px dashed $orange; opacity: 0.55; }
+
+.info-cell {
+  padding: 10px;
+  border-radius: 12px;
+  background: #f4f8ff;
+
+  &__label { font-size: 11px; color: $muted; margin-bottom: 4px; }
+  &__value { font-size: 13px; font-weight: 800; color: $text; line-height: 1.35; }
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.chip {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #f4f8ff;
+  color: $navy;
   font-size: 13px;
-  font-weight: 500;
-
-  .earnings-value {
-    font-size: 16px;
-    font-weight: 500;
-  }
+  font-weight: 800;
 }
 
-// ============================================================
-// EMPTY STATE
-// ============================================================
-.empty-state {
+// ნაბიჯების ინდიკატორი: 1 აღება → 2 ჩაბარება → 3 დასრულება
+.steps {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.step {
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 32px 16px;
+  gap: 6px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 999px;
+  background: #f1f4fb;
+  color: $muted;
+  font-size: 12px;
+  font-weight: 700;
+
+  i {
+    width: 20px;
+    height: 20px;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #fff;
+    border: 1.5px solid $line;
+    font-style: normal;
+    font-size: 11px;
+    font-weight: 900;
+  }
+
+  &.is-done { background: $green-soft; color: $green-dark; i { background: $green; border-color: $green; color: #fff; } }
+}
+
+.hint {
+  margin: 8px 0 0;
   text-align: center;
-  background: var(--surface-container-low);
-  border-radius: var(--r-lg);
+  font-size: 13px;
+  font-weight: 700;
+  color: $orange;
 
-  .empty-icon {
-    width: 80px;
-    height: 80px;
-    display: grid;
-    place-items: center;
-    margin-bottom: 8px;
-    border-radius: 50%;
-    background: var(--secondary-container);
-    font-size: 40px;
-  }
-
-  p {
-    font-size: 16px;
-    line-height: 24px;
-    font-weight: 500;
-    color: var(--on-surface);
-  }
-
-  .sub {
-    max-width: 260px;
-    font-size: 14px;
-    font-weight: 400;
-    color: var(--on-surface-variant);
-  }
-
-  button {
-    margin-top: 16px;
-  }
+  &--wait { margin: 0; padding: 12px; border-radius: $radius-sm; background: $blue-soft; color: $navy; }
 }
 
-// ============================================================
-// SETTINGS (M3 list)
-// ============================================================
-.settings-list {
-  overflow: hidden;
-  background: var(--surface-container-low);
-  border-radius: var(--r-lg);
-  box-shadow: var(--elev-1);
+// -------------------------------------------------------------
+//  EMPTY STATE
+// -------------------------------------------------------------
+.empty-panel {
+  padding: 40px 20px;
+  text-align: center;
+  border-radius: $radius-md;
+  border: 2px dashed rgba($orange, 0.35);
+  background: $orange-soft;
+
+  &__icon  { font-size: 44px; margin-bottom: 8px; }
+  &__title { font-size: 18px; font-weight: 900; color: $navy; }
+  &__sub   { margin-top: 4px; font-size: 14px; color: $muted; }
+  &__cta   { margin-top: 16px; }
 }
 
-.settings-item {
-  @include ripple(0.08);
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  width: 100%;
-  min-height: 72px;
-  padding: 8px 16px;
-  border: 0;
-  background: transparent;
-  color: var(--on-surface);
-  text-align: left;
-  cursor: pointer;
+// -------------------------------------------------------------
+//  TOAST
+// -------------------------------------------------------------
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 96px;
+  z-index: 1300;
+  max-width: calc(100vw - 32px);
+  padding: 14px 22px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: $navy;
+  color: #fff;
+  font-family: $font;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 16px 40px rgba(14, 22, 58, 0.4);
+  animation: toast-in 0.25s ease both;
 
-  & + & {
-    box-shadow: inset 0 1px 0 var(--outline-variant);
-  }
+  &--err { background: $red; }
 
-  .icon {
-    flex: none;
-    width: 40px;
-    height: 40px;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: var(--secondary-container);
-    font-size: 20px;
-  }
-
-  > div {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .title {
-    font-size: 16px;
-    line-height: 24px;
-    letter-spacing: 0.5px;
-    color: var(--on-surface);
-  }
-
-  .sub {
-    font-size: 14px;
-    line-height: 20px;
-    letter-spacing: 0.25px;
-    color: var(--on-surface-variant);
-  }
-
-  .chevron {
-    font-size: 28px;
-    line-height: 1;
-    color: var(--outline);
-  }
-
-  &.danger {
-    color: var(--error);
-
-    .icon { background: var(--error-container); }
-    .title { color: var(--error); }
-  }
+  @media (min-width: 769px) { bottom: 32px; }
 }
 
-// ============================================================
-// MODAL — Bottom Sheet (M3)
-// ✅ FIX: აქ აღარ არის height: 100vh/100dvh. position:fixed + inset:0
-// თავისით ფარავს ზუსტად ხილულ ეკრანს — დამატებითი სიმაღლე მობილურზე
-// ბრაუზერის ზოლებთან ერთად ელემენტს "ზემოთ" ჩამოაცურებდა.
-// ============================================================
+@keyframes toast-in {
+  from { opacity: 0; transform: translate(-50%, 12px); }
+  to   { opacity: 1; transform: translate(-50%, 0); }
+}
+
+// -------------------------------------------------------------
+//  MODALS
+// -------------------------------------------------------------
 .modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  display: flex;
-  width: 100%;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
   box-sizing: border-box;
-  background: rgba(0, 0, 0, 0.32);
-  animation: m3-fade 0.2s ease both;
-
-  &.sheet {
-    align-items: flex-end;
-    justify-content: center;
-  }
+  background: rgba(14, 22, 58, 0.72);
+  backdrop-filter: blur(6px);
+  animation: fade-in 0.2s ease both;
 }
 
-.modal-sheet {
+.modal-panel {
   position: relative;
-  width: 100%;
-  max-width: 600px;
-  max-height: 90vh;
-  max-height: 90dvh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 12px 16px calc(24px + env(safe-area-inset-bottom, 0px));
-  background: var(--surface-container-low);
-  border-radius: var(--r-xl) var(--r-xl) 0 0;
-  box-shadow: var(--elev-3);
-  animation: m3-sheet 0.3s cubic-bezier(0.2, 0, 0, 1) both;
-}
-
-// ============================================================
-// 💬 შეტყობინებების დიალოგი — ეკრანის შუაში
-// ⚠️ top-level და ცვლადების (var(--…)) გარეშეა შეგნებულად: TS ამ ელემენტს
-// document.body-ში გადააქვს და სტილებს document.head-ში აკოპირებს,
-// ამიტომ :host-ის ცვლადები და .android-profile წესები იქ აღარ მუშაობს.
-// ============================================================
-.conv-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 99998;
-  display: flex;
-  align-items: center;       // ვერტიკალურად ცენტრში
-  justify-content: center;   // ჰორიზონტალურად ცენტრში
-  width: 100%;
-  padding: 16px;
-  box-sizing: border-box;
-  background: rgba(0, 0, 0, 0.32);
-  font-family: Roboto, 'Noto Sans Georgian', 'FiraGO', system-ui, -apple-system, sans-serif;
-  font-size: 14px;
-  line-height: 20px;
-  -webkit-tap-highlight-color: transparent;
-  animation: m3-fade 0.2s ease both;
-}
-
-.conv-dialog {
-  position: relative;
-  display: flex;
-  flex-direction: column;
   width: 100%;
   max-width: 520px;
-  height: min(640px, calc(100vh - 32px));
-  height: min(640px, calc(100dvh - 32px));
-  box-sizing: border-box;
+  max-height: 88vh;
+  max-height: 88dvh;
+  overflow-y: auto;
+  padding: 28px;
+  background: #fff;
+  border-radius: $radius-lg;
+  border-top: 5px solid $orange;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.4);
+  font-family: $font;
+  color: $text;
+
+  h3 { margin: 0 0 12px; padding-right: 36px; font-size: 20px; font-weight: 900; color: $navy; }
+
+  @include mobile { padding: 20px; border-radius: $radius-md; }
+}
+
+.modal-panel--confirm { max-width: 400px; }
+
+.confirm-text { margin: 0 0 18px; font-size: 15px; line-height: 1.6; color: $muted; }
+
+// 💬 შეტყობინებების მოდალი
+.modal-panel--conversations {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  height: min(640px, 88vh);
+  height: min(640px, 88dvh);
   overflow: hidden;
-  background: #f7f5fb;
-  border-radius: 28px;
-  box-shadow: 0 4px 8px 3px rgba(0, 0, 0, 0.15), 0 1px 3px rgba(0, 0, 0, 0.3);
-  animation: m3-pop 0.25s cubic-bezier(0.2, 0, 0, 1) both;
 
   app-conversations-list {
     display: block;
@@ -1184,140 +1149,77 @@
     min-height: 0;
     overflow-y: auto;
   }
-}
 
-.conv-close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 2;
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.16);
-  color: #ffffff;
-  font-family: inherit;
-  font-size: 16px;
-  cursor: pointer;
-  touch-action: manipulation;
-}
+  .modal-close { z-index: 2; }
 
-.modal-handle {
-  width: 32px;
-  height: 4px;
-  margin: 0 auto 16px;
-  border-radius: 2px;
-  background: var(--outline);
-  opacity: 0.4;
+  @include mobile { padding: 0; }
 }
 
 .modal-close {
-  @include ripple(0.12);
   position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 40px;
-  height: 40px;
+  top: 14px;
+  right: 14px;
+  width: 36px;
+  height: 36px;
   display: grid;
   place-items: center;
   border: 0;
   border-radius: 50%;
-  background: transparent;
-  color: var(--on-surface-variant);
-  font-size: 16px;
+  background: $blue-soft;
+  color: $navy;
+  font-size: 14px;
+  font-weight: 900;
   cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+
+  &:hover { background: $orange; color: #fff; }
 }
 
-.offer-detail {
-  h3 {
-    margin: 0 48px 8px 0;
-    font-size: 22px;
-    line-height: 28px;
-    font-weight: 500;
-    letter-spacing: 0;
-    color: var(--on-surface);
-  }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 
-  .form-actions {
-    margin-top: 24px;
-  }
-}
-
-.detail-rows {
-  display: flex;
-  flex-direction: column;
-
-  > div {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    min-height: 56px;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--outline-variant);
-
-    &:last-child { border-bottom: 0; }
-
-    span {
-      font-size: 14px;
-      color: var(--on-surface-variant);
-    }
-
-    strong {
-      font-size: 15px;
-      font-weight: 500;
-      color: var(--on-surface);
-      text-align: right;
-    }
+// ჩატი მობილურზე სრულ ეკრანზე
+.mobile-chat-modal {
+  @include mobile {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
   }
 }
 
-// ============================================================
-// CHAT — FULLSCREEN
-// ⚠️ top-level და ცვლადების გარეშეა შეგნებულად (იგივე მიზეზით, რაც ზემოთ).
-// ============================================================
-.modal-backdrop.fullscreen {
-  position: fixed;
-  inset: 0;
-  z-index: 99999;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  background: #ffffff;
-  overflow: hidden;
-  animation: none;
-}
-
-.chat-fullscreen-wrapper {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  width: 100%;
-  min-height: 0;
-  box-sizing: border-box;
-
-  > * {
-    display: block;
-    flex: 1;
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-  }
-}
-
-// ============================================================
-// Accessibility
-// ============================================================
 @media (prefers-reduced-motion: reduce) {
-  .android-profile *,
-  .android-profile *::before,
-  .android-profile *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
+  .stub-card,
+  .modal-backdrop,
+  .skeleton-block,
+  .tab-panel,
+  .toast,
+  .menu-pop,
+  .qa.has-unread,
+  .tab__count--hot { animation: none; }
+}
+
+// -------------------------------------------------------------
+//  პროფილის ბირკის ღილაკები (რედაქტირება / გამოსვლა / წაშლა)
+// -------------------------------------------------------------
+.tag-card__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.link-danger {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  padding: 10px;
+  border: 0;
+  background: transparent;
+  color: $red;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  border-radius: $radius-sm;
+
+  &:hover { background: $red-soft; }
 }

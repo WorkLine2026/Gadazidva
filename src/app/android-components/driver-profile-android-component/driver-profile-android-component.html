@@ -1,595 +1,573 @@
-<div class="android-profile">
-  <!-- ===== TOP APP BAR ===== -->
-  <header class="top-app-bar">
-    <button class="icon-btn" (click)="goBack()" aria-label="უკან">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-        <path d="M15 18l-6-6 6-6"/>
-      </svg>
-    </button>
-    <h1 class="top-app-bar__title">ჩემი პროფილი</h1>
-    <button class="icon-btn" (click)="toggleConversations()" aria-label="შეტყობინებები">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-      </svg>
-      <span *ngIf="unreadCount > 0" class="badge">{{ unreadCount }}</span>
-    </button>
+<div class="profile-shell">
+
+  <!-- ხელახლა გამოყენებადი მარშრუტის ხაზი -->
+  <ng-template #routeTpl let-from="from" let-to="to">
+    <div class="stub-card__route">
+      <span class="route-dot route-dot--from"></span>
+      <span class="route-name">{{ from || '—' }}</span>
+      <span class="route-track" aria-hidden="true"></span>
+      <span class="route-name">{{ to || '—' }}</span>
+      <span class="route-dot route-dot--to"></span>
+    </div>
+  </ng-template>
+
+  <!-- ========== HEADER ========== -->
+  <header class="route-header">
+    <div class="route-header__path" aria-hidden="true">
+      <span class="waypoint waypoint--start"></span>
+      <span class="dash-line"></span>
+      <span class="waypoint waypoint--end"></span>
+    </div>
+    <div class="route-header__row">
+      <div>
+        <span class="route-header__eyebrow">მძღოლის ანგარიში</span>
+        <h1 class="route-header__title">ჩემი პროფილი</h1>
+      </div>
+      <div class="route-header__actions">
+        <button class="btn-ghost" (click)="goToDashboard()">← დაბრუნება</button>
+      </div>
+    </div>
   </header>
 
-  <!-- ===== LOADING ===== -->
-  <div *ngIf="isLoading" class="loading-state">
-    <div class="spinner"></div>
-    <p>იტვირთება…</p>
-  </div>
+  <div class="profile-grid">
 
-  <ng-container *ngIf="!isLoading">
-    <!-- ===== HERO PROFILE CARD ===== -->
-    <section class="hero-card">
-      <div class="hero-card__avatar">
-        {{ getUserInitials() }}
-      </div>
-      <div class="hero-card__info">
-        <h2 class="hero-card__name">{{ firstName }} {{ lastName }}</h2>
-        <p class="hero-card__email">{{ email }}</p>
-        <div class="hero-card__role">{{ getRoleLabel() }}</div>
+    <!-- ========== მარჯვენა (მთავარი) სვეტი ========== -->
+    <div class="profile-main-column">
 
-        <!-- ⭐ რეიტინგი -->
-        <div class="rating-row">
-          <ng-container *ngIf="ratingCount > 0; else noRating">
-            <app-star-rating [value]="ratingAvg" [readonly]="true" size="sm"></app-star-rating>
-            <span class="rating-row__text">{{ ratingAvg | number:'1.1-1' }} ({{ ratingCount }})</span>
-          </ng-container>
-          <ng-template #noRating>
-            <span class="rating-row__text rating-row__text--empty">ჯერ შეფასება არ გაქვთ</span>
-          </ng-template>
-        </div>
-      </div>
-      <div class="hero-card__status" [class.verified]="phoneVerified">
-        <span class="dot"></span>
-        {{ phoneVerified ? 'ტელეფონი დადასტურებულია' : 'ტელეფონი არ არის დადასტურებული' }}
-      </div>
-      <div class="hero-card__phone">{{ formatPhone(phone) }}</div>
-
-      <div class="hero-card__stats">
-        <div class="stat-chip">
-          <div class="stat-chip__value">{{ driverTrips.length }}</div>
-          <div class="stat-chip__label">მგზავრობა</div>
-        </div>
-        <div class="stat-chip">
-          <div class="stat-chip__value">{{ userRequests.length }}</div>
-          <div class="stat-chip__label">განცხადება</div>
-        </div>
-      </div>
-
-      <div class="hero-card__actions">
-        <button class="btn-filled" (click)="toggleEditMode()">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-          </svg>
-          რედაქტირება
+      <!-- სწრაფი მოქმედებები -->
+      <div class="quick-actions" *ngIf="!isEditing">
+        <button class="qa qa--primary" (click)="openPickupFlow()">
+          <span class="qa__icon">🚗</span><span class="qa__text">ახალი მგზავრობა</span>
         </button>
-        <button class="btn-tonal" (click)="toggleConversations()">
-          შეტყობინებები
-          <span *ngIf="unreadCount > 0" class="mini-badge">{{ unreadCount }}</span>
+        <button class="qa" (click)="openSendFlow()">
+          <span class="qa__icon">📦</span><span class="qa__text">ნივთის გაგზავნა</span>
+        </button>
+        <button class="qa" (click)="toggleConversations()" [class.has-unread]="unreadCount > 0">
+          <span class="qa__icon">💬</span><span class="qa__text">შეტყობინებები</span>
+          <span *ngIf="unreadCount > 0" class="unread-badge">{{ unreadCount }}</span>
         </button>
       </div>
-    </section>
 
-    <!-- ===== VEHICLE CARD ===== -->
-    <section class="surface-card">
-      <div class="surface-card__header">
-        <span class="surface-card__icon">🚘</span>
-        <h3>ავტომობილი</h3>
-      </div>
-      <div class="vehicle-grid">
-        <div class="vehicle-item">
-          <span class="label">მოდელი</span>
-          <span class="value">{{ carModel || '—' }}</span>
+      <!-- რედაქტირების ფორმა -->
+      <div class="form-panel" *ngIf="isEditing">
+        <div class="form-panel__header">
+          <span class="form-panel__eyebrow">განახლება</span>
+          <h3>პროფილის რედაქტირება</h3>
+          <p>განაახლეთ თქვენი მონაცემები ქვემოთ</p>
         </div>
-        <div class="vehicle-item">
-          <span class="label">ნომერი</span>
-          <span class="value plate">{{ carPlate || '—' }}</span>
-        </div>
-      </div>
-    </section>
 
-    <!-- ===== EDIT FORM ===== -->
-    <section class="surface-card edit-panel" *ngIf="isEditing">
-      <div class="surface-card__header">
-        <h3>პროფილის რედაქტირება</h3>
-      </div>
-      <form [formGroup]="profileForm" class="edit-form">
-        <div class="form-row">
+        <form [formGroup]="profileForm" class="profile-form">
+          <div class="field-grid field-grid--2">
+            <div class="field">
+              <label class="field__label">სახელი</label>
+              <input type="text" class="field__input" formControlName="firstName"
+                [style.border-color]="isFieldInvalid('firstName') ? '#E11D48' : ''" />
+              <span *ngIf="isFieldInvalid('firstName')" class="field__hint">სახელი აუცილებელია</span>
+            </div>
+            <div class="field">
+              <label class="field__label">გვარი</label>
+              <input type="text" class="field__input" formControlName="lastName"
+                [style.border-color]="isFieldInvalid('lastName') ? '#E11D48' : ''" />
+              <span *ngIf="isFieldInvalid('lastName')" class="field__hint">გვარი აუცილებელია</span>
+            </div>
+          </div>
+
           <div class="field">
-            <label>სახელი</label>
-            <input formControlName="firstName" [class.invalid]="isFieldInvalid('firstName')" />
-            <span class="hint" *ngIf="isFieldInvalid('firstName')">სახელი აუცილებელია</span>
+            <label class="field__label">ელფოსტა</label>
+            <input type="email" class="field__input" formControlName="email"
+              [style.border-color]="isFieldInvalid('email') ? '#E11D48' : ''" />
+            <span *ngIf="isFieldInvalid('email')" class="field__hint">სწორი ელფოსტა აუცილებელია</span>
           </div>
+
           <div class="field">
-            <label>გვარი</label>
-            <input formControlName="lastName" [class.invalid]="isFieldInvalid('lastName')" />
-            <span class="hint" *ngIf="isFieldInvalid('lastName')">გვარი აუცილებელია</span>
+            <label class="field__label">პირადი ნომერი</label>
+            <input type="text" class="field__input" formControlName="personalNumber" [disabled]="true" />
           </div>
-        </div>
-        <div class="field">
-          <label>ელფოსტა</label>
-          <input type="email" formControlName="email" [class.invalid]="isFieldInvalid('email')" />
-          <span class="hint" *ngIf="isFieldInvalid('email')">სწორი ელფოსტა აუცილებელია</span>
-        </div>
-        <div class="field">
-          <label>პირადი ნომერი</label>
-          <input formControlName="personalNumber" [disabled]="true" />
-        </div>
-        <div class="divider">ავტომობილის დეტალები</div>
-        <div class="form-row">
+
+          <div class="field-grid__divider">ავტომობილის დეტალები</div>
+
+          <div class="field-grid field-grid--2">
+            <div class="field">
+              <label class="field__label">მოდელი</label>
+              <input type="text" class="field__input" formControlName="carModel"
+                [style.border-color]="isFieldInvalid('carModel') ? '#E11D48' : ''" />
+              <span *ngIf="isFieldInvalid('carModel')" class="field__hint">მოდელი აუცილებელია</span>
+            </div>
+            <div class="field">
+              <label class="field__label">ნომერი (AA-000-AA)</label>
+              <input type="text" class="field__input" formControlName="carPlate"
+                [style.border-color]="isFieldInvalid('carPlate') ? '#E11D48' : ''" />
+              <span *ngIf="isFieldInvalid('carPlate')" class="field__hint">სწორი ფორმატი: AA-000-AA</span>
+            </div>
+          </div>
+
           <div class="field">
-            <label>მოდელი</label>
-            <input formControlName="carModel" [class.invalid]="isFieldInvalid('carModel')" />
-            <span class="hint" *ngIf="isFieldInvalid('carModel')">მოდელი აუცილებელია</span>
+            <label class="field__label">მართვის მოწმობის ნომერი</label>
+            <input type="text" class="field__input" formControlName="driverLicenseNumber"
+              [style.border-color]="isFieldInvalid('driverLicenseNumber') ? '#E11D48' : ''" />
+            <span *ngIf="isFieldInvalid('driverLicenseNumber')" class="field__hint">ლიცენზია აუცილებელია</span>
           </div>
-          <div class="field">
-            <label>ნომერი (AA-000-AA)</label>
-            <input formControlName="carPlate" [class.invalid]="isFieldInvalid('carPlate')" />
-            <span class="hint" *ngIf="isFieldInvalid('carPlate')">სწორი ფორმატი: AA-000-AA</span>
-          </div>
-        </div>
-        <div class="field">
-          <label>მართვის მოწმობის ნომერი</label>
-          <input formControlName="driverLicenseNumber" [class.invalid]="isFieldInvalid('driverLicenseNumber')" />
-          <span class="hint" *ngIf="isFieldInvalid('driverLicenseNumber')">ლიცენზია აუცილებელია</span>
-        </div>
-        <div class="form-actions">
-          <button type="button" class="btn-filled" (click)="saveProfile()" [disabled]="isSaving">
-            {{ isSaving ? 'ინახება…' : '💾 შენახვა' }}
-          </button>
-          <button type="button" class="btn-text" (click)="cancelEdit()">გაუქმება</button>
-        </div>
-        <div class="error-banner" *ngIf="errorMessage">⚠️ {{ errorMessage }}</div>
-      </form>
-    </section>
 
-    <!-- ===== SECTIONS (Offers, Trips, etc.) ===== -->
-    <ng-container *ngIf="!isEditing">
-
-      <!-- ❌ სენდერის მიერ უარყოფილი შეთავაზებები -->
-      <section class="section" *ngIf="rejectedPickupOffers.length > 0">
-        <div class="section-header">
-          <h3>❌ სენდერის მიერ უარყოფილი შეთავაზებები</h3>
-          <button class="btn-tonal btn-sm" (click)="toggleSection('rejectedPickupOffers')">
-            {{ isSectionOpen('rejectedPickupOffers') ? '▲ დამალვა' : '▼ ნახვა' }}
-            <span class="mini-badge">{{ rejectedPickupOffers.length }}</span>
-          </button>
-        </div>
-        <div class="card-list" *ngIf="isSectionOpen('rejectedPickupOffers')">
-          <div class="list-card" *ngFor="let offer of rejectedPickupOffers">
-            <div class="route">
-              <span>{{ parcelOf(offer)?.from }}</span>
-              <span class="arrow">→</span>
-              <span>{{ parcelOf(offer)?.to }}</span>
-            </div>
-            <p>
-              📦 გამგზავნი:
-              <strong>{{ senderOf(offer)?.firstName }} {{ senderOf(offer)?.lastName }}</strong>-მა უარყო
-              თქვენი მოთხოვნა ამ ნივთის წაღებაზე
-            </p>
-            <div class="list-card__footer">
-              <span class="time">{{ formatDateTime(offer.createdAt) }}</span>
-              <button class="btn-text btn-sm danger" (click)="dismissRejectedOffer(offer)"
-                      [disabled]="dismissingOfferId === offer._id">
-                {{ dismissingOfferId === offer._id ? 'იშლება…' : '🗑️ წაშლა' }}
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ❌ თქვენს მიერ უარყოფილი მოთხოვნები -->
-      <section class="section" *ngIf="rejectedTripRequests.length > 0">
-        <div class="section-header">
-          <h3>❌ თქვენს მიერ უარყოფილი მოთხოვნები</h3>
-          <button class="btn-tonal btn-sm" (click)="toggleSection('rejectedTripRequests')">
-            {{ isSectionOpen('rejectedTripRequests') ? '▲ დამალვა' : '▼ ნახვა' }}
-            <span class="mini-badge">{{ rejectedTripRequests.length }}</span>
-          </button>
-        </div>
-        <div class="card-list" *ngIf="isSectionOpen('rejectedTripRequests')">
-          <div class="list-card" *ngFor="let req of rejectedTripRequests">
-            <div class="route" *ngIf="tripOf(req)">
-              <span>{{ tripOf(req)?.from }}</span>
-              <span class="arrow">→</span>
-              <span>{{ tripOf(req)?.to }}</span>
-            </div>
-            <p>
-              📨 <strong>{{ senderOfTripRequest(req)?.firstName }} {{ senderOfTripRequest(req)?.lastName }}</strong>-ის
-              მოთხოვნა თქვენს მგზავრობაზე
-            </p>
-            <p class="message" *ngIf="req.message">"{{ req.message }}"</p>
-            <div class="list-card__footer">
-              <span class="time">{{ formatDateTime(req.createdAt) }}</span>
-              <button class="btn-text btn-sm danger" (click)="dismissRejectedTripRequest(req)"
-                      [disabled]="dismissingRequestId === req._id">
-                {{ dismissingRequestId === req._id ? 'იშლება…' : '🗑️ წაშლა' }}
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 📨 თქვენს მგზავრობებზე გაგზავნილი მოთხოვნები (pending) -->
-      <section class="section" *ngIf="incomingTripRequests.length > 0">
-        <div class="section-header">
-          <h3>📨 თქვენს მგზავრობებზე გაგზავნილი მოთხოვნები</h3>
-          <button class="btn-tonal btn-sm" (click)="toggleSection('incomingTripRequests')">
-            {{ isSectionOpen('incomingTripRequests') ? '▲ დამალვა' : '▼ ნახვა' }}
-            <span class="mini-badge">{{ incomingTripRequests.length }}</span>
-          </button>
-        </div>
-        <div class="card-list" *ngIf="isSectionOpen('incomingTripRequests')">
-          <div class="list-card" *ngFor="let req of incomingTripRequests">
-            <p>
-              📦 <strong>{{ senderOfTripRequest(req)?.firstName }} {{ senderOfTripRequest(req)?.lastName }}</strong>-ს
-              სურს თქვენს მგზავრობაზე ნივთის გაგზავნა
-            </p>
-            <p class="message" *ngIf="req.message">"{{ req.message }}"</p>
-            <div class="list-card__footer">
-              <span class="time">{{ formatDateTime(req.createdAt) }}</span>
-              <div class="actions">
-                <button class="btn-filled btn-sm" (click)="respondToTripRequest(req, true)"
-                        [disabled]="respondingTripRequestId === req._id">
-                  {{ respondingTripRequestId === req._id ? '...' : '✅ დათანხმება' }}
-                </button>
-                <button class="btn-tonal btn-sm" (click)="respondToTripRequest(req, false)"
-                        [disabled]="respondingTripRequestId === req._id">❌ უარყოფა</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 📥 ნივთის წაღების მსურველები -->
-      <section class="section" *ngIf="incomingOffers.length > 0">
-        <div class="section-header">
-          <h3>📥 თქვენი ნივთის წაღების მსურველები</h3>
-          <button class="btn-tonal btn-sm" (click)="toggleSection('incomingOffers')">
-            {{ isSectionOpen('incomingOffers') ? '▲ დამალვა' : '▼ ნახვა' }}
-            <span class="mini-badge">{{ incomingOffers.length }}</span>
-          </button>
-        </div>
-        <div class="card-list" *ngIf="isSectionOpen('incomingOffers')">
-          <div class="list-card clickable" *ngFor="let offer of incomingOffers" (click)="openOfferDetails(offer)">
-            <div class="route">
-              <span>{{ parcelOf(offer)?.from }}</span>
-              <span class="arrow">→</span>
-              <span>{{ parcelOf(offer)?.to }}</span>
-            </div>
-            <p>
-              📦 <strong>{{ senderOf(offer)?.firstName }} {{ senderOf(offer)?.lastName }}</strong>-ს
-              სურს თავისი ნივთის გაგზავნა
-            </p>
-            <div class="list-card__footer">
-              <span class="time">{{ formatDateTime(offer.createdAt) }}</span>
-              <span class="link">დეტალები →</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 🚚 მიმდინარე მიწოდებები -->
-      <section class="section" *ngIf="inProgressOffers.length > 0">
-        <div class="section-header">
-          <h3>🚚 მიმდინარე მიწოდებები</h3>
-          <button class="btn-tonal btn-sm" (click)="toggleSection('inProgressOffers')">
-            {{ isSectionOpen('inProgressOffers') ? '▲ დამალვა' : '▼ ნახვა' }}
-            <span class="mini-badge">{{ inProgressOffers.length }}</span>
-          </button>
-        </div>
-        <div class="card-list" *ngIf="isSectionOpen('inProgressOffers')">
-          <div class="list-card" *ngFor="let offer of inProgressOffers">
-            <div class="route">
-              <span>{{ parcelOf(offer)?.from }}</span>
-              <span class="arrow">→</span>
-              <span>{{ parcelOf(offer)?.to }}</span>
-            </div>
-            <p>ნივთი მიწოდების პროცესშია</p>
-            <p *ngIf="isCurrentUserDriver(offer)">
-              გამგზავნი: {{ senderOf(offer)?.firstName }} {{ senderOf(offer)?.lastName }}
-            </p>
-            <div class="list-card__footer" *ngIf="isCurrentUserDriver(offer)">
-              <button *ngIf="!offer.driverConfirmedComplete"
-                      class="btn-filled btn-sm"
-                      (click)="markDriverComplete(offer)"
-                      [disabled]="completingOfferId === offer._id">
-                {{ completingOfferId === offer._id ? 'ინახება…' : '✅ მიწოდება დასრულდა' }}
-              </button>
-              <span *ngIf="offer.driverConfirmedComplete" class="waiting">⏳ გამგზავნის დადასტურების მოლოდინში</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 🚚 ჩემი წაღებული ნივთები -->
-      <section class="section" *ngIf="pickedUpCompleted.length > 0">
-        <div class="section-header">
-          <h3>🚚 ჩემი წაღებული ნივთები</h3>
-          <button class="btn-tonal btn-sm" (click)="toggleSection('pickedUpCompleted')">
-            {{ isSectionOpen('pickedUpCompleted') ? '▲ დამალვა' : '▼ ნახვა' }}
-            <span class="mini-badge">{{ pickedUpCompleted.length }}</span>
-          </button>
-        </div>
-        <div class="card-list" *ngIf="isSectionOpen('pickedUpCompleted')">
-          <div class="list-card" *ngFor="let offer of pickedUpCompleted">
-            <div class="route">
-              <span>{{ parcelOf(offer)?.from }}</span>
-              <span class="arrow">→</span>
-              <span>{{ parcelOf(offer)?.to }}</span>
-            </div>
-            <p>✅ მიწოდებულია — გამგზავნი: {{ senderOf(offer)?.firstName }} {{ senderOf(offer)?.lastName }}</p>
-            <div class="list-card__footer">
-              <span class="time">{{ formatDateTime(offer.completedAt) }}</span>
-              <div class="actions">
-                <button *ngIf="!hasReviewed(offer)"
-                        class="btn-filled btn-sm"
-                        (click)="openReview(offer)">
-                  ⭐ შეაფასე გამგზავნი
-                </button>
-                <span *ngIf="hasReviewed(offer)" class="reviewed-badge">⭐ შეფასებულია</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 🚗 ჩემი მგზავრობები -->
-      <section class="section">
-        <div class="section-header">
-          <h3>🚗 ჩემი მგზავრობები</h3>
-          <div class="actions">
-            <button class="btn-filled btn-sm" (click)="openPickupFlow()">+ ახალი მგზავრობა</button>
-            <button class="btn-tonal btn-sm" (click)="toggleSection('driverTrips')">
-              {{ isSectionOpen('driverTrips') ? '▲ დამალვა' : '▼ ნახვა' }}
-              <span class="mini-badge" *ngIf="driverTrips.length > 0">{{ driverTrips.length }}</span>
+          <div class="form-panel__actions">
+            <button type="button" class="btn-primary" (click)="saveProfile()" [disabled]="isSaving">
+              {{ isSaving ? 'ინახება…' : '💾 შენახვა' }}
             </button>
+            <button type="button" class="btn-secondary" (click)="cancelEdit()">გაუქმება</button>
           </div>
+
+          <div *ngIf="errorMessage" class="alert-error">⚠️ {{ errorMessage }}</div>
+        </form>
+      </div>
+
+      <!-- ========== ტაბები ========== -->
+      <nav class="tabs" *ngIf="!isEditing" role="tablist">
+        <button class="tab" role="tab" [class.is-active]="tab === 'new'" (click)="selectTab('new')">
+          🔔 <span>ახალი</span>
+          <span class="tab__count" [class.tab__count--hot]="newCount > 0" *ngIf="newCount > 0">{{ newCount }}</span>
+        </button>
+        <button class="tab" role="tab" [class.is-active]="tab === 'active'" (click)="selectTab('active')">
+          🚚 <span>აქტიური</span>
+          <span class="tab__count" *ngIf="activeCount > 0">{{ activeCount }}</span>
+        </button>
+        <button class="tab" role="tab" [class.is-active]="tab === 'trips'" (click)="selectTab('trips')">
+          🚗 <span>მგზავრობები</span>
+          <span class="tab__count" *ngIf="driverTrips.length > 0">{{ driverTrips.length }}</span>
+        </button>
+        <button class="tab" role="tab" [class.is-active]="tab === 'history'" (click)="selectTab('history')">
+          🕘 <span>ისტორია</span>
+          <span class="tab__count" *ngIf="historyCount > 0">{{ historyCount }}</span>
+        </button>
+      </nav>
+
+      <!-- ========== 🔔 ახალი ========== -->
+      <section *ngIf="!isEditing && tab === 'new'" class="tab-panel">
+
+        <div class="empty-panel" *ngIf="newCount === 0">
+          <div class="empty-panel__icon">✅</div>
+          <div class="empty-panel__title">ახალი მოთხოვნა არ არის</div>
+          <div class="empty-panel__sub">როცა ვინმე ნივთის გაგზავნას მოგთხოვთ, აქ გამოჩნდება</div>
         </div>
 
-        <ng-container *ngIf="isSectionOpen('driverTrips')">
-          <div *ngIf="isLoadingTrips" class="loading-inline">მგზავრობები იტვირთება…</div>
+        <div class="stub-grid" *ngIf="newCount > 0">
 
-          <div *ngIf="!isLoadingTrips && driverTrips.length === 0" class="empty-state">
-            <div class="empty-icon">🛣️</div>
-            <p>მგზავრობა ჯერ არ გაქვთ</p>
-            <p class="sub">დაგეგმეთ პირველი მარშრუტი და დაიწყეთ შემოსავლის მიღება</p>
-            <button class="btn-filled" (click)="openPickupFlow()">დაგეგმე პირველი რეისი</button>
-          </div>
+          <!-- გამგზავნის მოთხოვნა ჩემს მგზავრობაზე -->
+          <article class="stub-card stub-card--action" *ngFor="let req of incomingTripRequests; let i = index"
+            [style.animation-delay.ms]="i * 60">
+            <div class="type-tag type-tag--trip">📨 მოთხოვნა შენს მგზავრობაზე</div>
+            <ng-container *ngIf="tripOf(req)">
+              <ng-container *ngTemplateOutlet="routeTpl; context: { from: tripOf(req)?.from, to: tripOf(req)?.to }"></ng-container>
+            </ng-container>
+            <div class="stub-card__body">
+              <p><strong>{{ senderOfTripRequest(req)?.firstName }} {{ senderOfTripRequest(req)?.lastName }}</strong>-ს სურს თქვენს მგზავრობაზე ნივთის გაგზავნა</p>
+              <p class="quote" *ngIf="req.message">“{{ req.message }}”</p>
+              <a class="btn-call" *ngIf="senderOfTripRequest(req)?.phone" [href]="telHref(senderOfTripRequest(req)?.phone)">
+                📞 {{ formatPhone(senderOfTripRequest(req)?.phone) }}
+              </a>
+            </div>
+            <div class="stub-card__tear" aria-hidden="true"></div>
+            <div class="stub-card__footer">
+              <div class="stub-card__id">{{ formatDateTime(req.createdAt) }}</div>
+            </div>
+            <div class="stub-card__actions">
+              <button class="btn-accept" (click)="respondToTripRequest(req, true)" [disabled]="respondingTripRequestId === req._id">
+                {{ respondingTripRequestId === req._id ? '…' : '✅ დათანხმება' }}
+              </button>
+              <button class="btn-reject" (click)="confirmRejectTripRequest(req)" [disabled]="respondingTripRequestId === req._id">
+                ❌ უარყოფა
+              </button>
+            </div>
+          </article>
 
-          <div class="card-list" *ngIf="!isLoadingTrips && driverTrips.length > 0">
-            <div class="list-card trip-card" *ngFor="let trip of driverTrips">
+          <!-- ნივთის წაღების შეთავაზება -->
+          <article class="stub-card stub-card--action" *ngFor="let offer of incomingOffers; let i = index"
+            [style.animation-delay.ms]="(i + incomingTripRequests.length) * 60">
+            <div class="type-tag type-tag--offer">📦 ნივთის წაღების შეთავაზება</div>
+            <ng-container *ngTemplateOutlet="routeTpl; context: { from: parcelOf(offer)?.from, to: parcelOf(offer)?.to }"></ng-container>
+            <div class="stub-card__body">
+              <p><strong>{{ senderOf(offer)?.firstName }} {{ senderOf(offer)?.lastName }}</strong>-ს სურს თავისი ნივთის გაგზავნა</p>
+              <div class="chips">
+                <span class="chip" *ngIf="parcelOf(offer)?.weight">⚖️ {{ parcelOf(offer)?.weight }} კგ</span>
+              </div>
+              <a class="btn-call" *ngIf="senderOf(offer)?.phone" [href]="telHref(senderOf(offer)?.phone)">
+                📞 {{ formatPhone(senderOf(offer)?.phone) }}
+              </a>
+            </div>
+            <div class="stub-card__tear" aria-hidden="true"></div>
+            <div class="stub-card__footer">
+              <div class="stub-card__id">{{ formatDateTime(offer.createdAt) }}</div>
+            </div>
+            <div class="stub-card__actions">
+              <button class="btn-accept" (click)="respondToOffer(offer, true)" [disabled]="respondingOfferId === offer._id">
+                {{ respondingOfferId === offer._id ? '…' : '✅ დათანხმება' }}
+              </button>
+              <button class="btn-reject" (click)="confirmRejectOffer(offer)" [disabled]="respondingOfferId === offer._id">
+                ❌ უარყოფა
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
 
-              <div class="trip-media">
-                <img
-                  *ngIf="trip.images && trip.images.length > 0"
-                  [src]="trip.images[0]"
-                  [alt]="trip.from + ' → ' + trip.to"
-                  loading="lazy" />
-                <div class="trip-media__placeholder" *ngIf="!trip.images || trip.images.length === 0">🚗</div>
-                <span class="trip-media__count" *ngIf="trip.images && trip.images.length > 1">
-                  +{{ trip.images.length - 1 }}
+      <!-- ========== 🚚 აქტიური ========== -->
+      <section *ngIf="!isEditing && tab === 'active'" class="tab-panel">
+
+        <div class="empty-panel" *ngIf="inProgressOffers.length === 0">
+          <div class="empty-panel__icon">🚚</div>
+          <div class="empty-panel__title">აქტიური მიწოდება არ გაქვთ</div>
+          <div class="empty-panel__sub">დათანხმებული ნივთები აქ გამოჩნდება</div>
+        </div>
+
+        <div class="stub-grid" *ngIf="inProgressOffers.length > 0">
+          <article class="stub-card" *ngFor="let offer of inProgressOffers; let i = index" [style.animation-delay.ms]="i * 60">
+            <div class="type-tag type-tag--active">🚚 მიწოდების პროცესშია</div>
+            <ng-container *ngTemplateOutlet="routeTpl; context: { from: parcelOf(offer)?.from, to: parcelOf(offer)?.to }"></ng-container>
+
+            <div class="stub-card__body">
+              <p *ngIf="isCurrentUserDriver(offer)">
+                გამგზავნი: <strong>{{ senderOf(offer)?.firstName }} {{ senderOf(offer)?.lastName }}</strong>
+              </p>
+              <a class="btn-call" *ngIf="isCurrentUserDriver(offer) && senderOf(offer)?.phone" [href]="telHref(senderOf(offer)?.phone)">
+                📞 {{ formatPhone(senderOf(offer)?.phone) }}
+              </a>
+
+              <!-- ნაბიჯები (მხოლოდ მძღოლისთვის) -->
+              <div class="steps" *ngIf="isCurrentUserDriver(offer)">
+                <span class="step" [class.is-done]="hasMyPhoto(offer, 'pickup')">
+                  <i>{{ hasMyPhoto(offer, 'pickup') ? '✓' : '1' }}</i> აღების ფოტო
+                </span>
+                <span class="step" [class.is-done]="hasMyPhoto(offer, 'delivery')">
+                  <i>{{ hasMyPhoto(offer, 'delivery') ? '✓' : '2' }}</i> ჩაბარების ფოტო
+                </span>
+                <span class="step" [class.is-done]="offer.driverConfirmedComplete">
+                  <i>{{ offer.driverConfirmedComplete ? '✓' : '3' }}</i> დასრულება
                 </span>
               </div>
 
-              <div class="route">
-                <span>{{ trip.from }}</span>
-                <span class="arrow">→</span>
-                <span>{{ trip.to }}</span>
+              <app-handover-photos
+                [offerId]="offer._id"
+                [role]="isCurrentUserDriver(offer) ? 'driver' : 'sender'"
+                [photos]="offer.handoverPhotos || []"
+                (changed)="onPhotosChanged(offer, $event)">
+              </app-handover-photos>
+            </div>
+
+            <ng-container *ngIf="isCurrentUserDriver(offer)">
+              <div class="stub-card__tear" aria-hidden="true"></div>
+              <div class="stub-card__actions stub-card__actions--single">
+                <button *ngIf="!offer.driverConfirmedComplete" class="btn-accept"
+                  (click)="markDriverComplete(offer)"
+                  [disabled]="completingOfferId === offer._id || !hasMyPhoto(offer, 'delivery')">
+                  {{ completingOfferId === offer._id ? 'ინახება…' : '✅ მიწოდება დასრულდა' }}
+                </button>
+                <p class="hint" *ngIf="!offer.driverConfirmedComplete && !hasMyPhoto(offer, 'delivery')">
+                  📷 დასრულებამდე ატვირთე ჩაბარების ფოტო
+                </p>
+                <p class="hint hint--wait" *ngIf="offer.driverConfirmedComplete">
+                  ⏳ გამგზავნის დადასტურების მოლოდინში
+                </p>
               </div>
-              <div class="trip-meta">
-                <div>
-                  <span class="label">გამგზავრება</span>
-                  <span class="value">{{ formatDateTime(trip.departureDate) }}</span>
+            </ng-container>
+          </article>
+        </div>
+      </section>
+
+      <!-- ========== 🚗 მგზავრობები ========== -->
+      <section *ngIf="!isEditing && tab === 'trips'" class="tab-panel">
+        <div *ngIf="isLoadingTrips" class="skeleton-block">მგზავრობები იტვირთება…</div>
+
+        <div *ngIf="!isLoadingTrips && driverTrips.length === 0" class="empty-panel">
+          <div class="empty-panel__icon">🛣️</div>
+          <div class="empty-panel__title">მგზავრობა ჯერ არ გაქვთ</div>
+          <div class="empty-panel__sub">დაგეგმეთ პირველი მარშრუტი და დაიწყეთ შემოსავლის მიღება</div>
+          <button class="btn-primary empty-panel__cta" (click)="openPickupFlow()">+ ახალი მგზავრობა</button>
+        </div>
+
+        <div class="stub-grid" *ngIf="!isLoadingTrips && driverTrips.length > 0">
+          <article class="stub-card" *ngFor="let trip of driverTrips; let i = index" [style.animation-delay.ms]="i * 60">
+
+            <div class="stub-card__media">
+              <img *ngIf="trip.images && trip.images.length > 0" [src]="trip.images[0]"
+                [alt]="trip.from + ' → ' + trip.to" loading="lazy" />
+              <div class="stub-card__media-placeholder" *ngIf="!trip.images || trip.images.length === 0">🚗</div>
+              <span class="stub-card__media-count" *ngIf="trip.images && trip.images.length > 1">+{{ trip.images.length - 1 }}</span>
+            </div>
+
+            <ng-container *ngTemplateOutlet="routeTpl; context: { from: trip.from, to: trip.to }"></ng-container>
+
+            <div class="stub-card__body">
+              <div class="stub-card__info">
+                <div class="info-cell">
+                  <div class="info-cell__label">გამგზავრება</div>
+                  <div class="info-cell__value">{{ formatDateTime(trip.departureDate) }}</div>
                 </div>
-                <div>
-                  <span class="label">თავისუფალი წონა</span>
-                  <span class="value">{{ trip.availableSpace }} კგ</span>
+                <div class="info-cell">
+                  <div class="info-cell__label">თავისუფალი</div>
+                  <div class="info-cell__value">{{ trip.availableSpace }} კგ</div>
                 </div>
-                <div>
-                  <span class="label">ფასი</span>
-                  <span class="value">{{ trip.pricePerKg }} ₾/კგ</span>
+                <div class="info-cell">
+                  <div class="info-cell__label">ფასი</div>
+                  <div class="info-cell__value">{{ trip.pricePerKg }} ₾/კგ</div>
                 </div>
               </div>
-              <div class="earnings" *ngIf="trip.acceptedShippings && trip.acceptedShippings.length > 0">
+
+              <div *ngIf="trip.acceptedShippings && trip.acceptedShippings.length > 0" class="stub-card__earnings">
                 <span>✓ მიღებული {{ trip.acceptedShippings.length }} შეკვეთა</span>
-                <span class="earnings-value">{{ getTripEarnings(trip) }}</span>
-              </div>
-              <div class="list-card__footer">
-                <span class="id">№ {{ trip._id.slice(0, 8) }}</span>
-                <div class="actions">
-                  <button *ngIf="canDeleteTrip(trip)"
-                          class="btn-text btn-sm danger"
-                          (click)="deleteTrip(trip._id)"
-                          [disabled]="deletingTripId === trip._id">
-                    {{ deletingTripId === trip._id ? 'იშლება…' : '🗑️ წაშლა' }}
-                  </button>
-                  <button class="btn-tonal btn-sm" (click)="viewTripDetails(trip._id)">დეტალები →</button>
-                </div>
+                <span class="stub-card__earnings-value">{{ getTripEarnings(trip) }}</span>
               </div>
             </div>
+
+            <div class="stub-card__tear" aria-hidden="true"></div>
+
+            <div class="stub-card__footer">
+              <div class="stub-card__id">№ {{ trip._id.slice(0, 8) }}</div>
+              <div class="stub-card__footer-actions">
+                <button *ngIf="canDeleteTrip(trip)" class="btn-delete" (click)="deleteTrip(trip._id)"
+                  [disabled]="deletingTripId === trip._id">
+                  {{ deletingTripId === trip._id ? 'იშლება…' : '🗑️' }}
+                </button>
+                <button class="btn-details" (click)="viewTripDetails(trip._id)">დეტალები →</button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ========== 🕘 ისტორია ========== -->
+      <section *ngIf="!isEditing && tab === 'history'" class="tab-panel">
+
+        <div class="empty-panel" *ngIf="historyCount === 0">
+          <div class="empty-panel__icon">🕘</div>
+          <div class="empty-panel__title">ისტორია ცარიელია</div>
+          <div class="empty-panel__sub">დასრულებული და უარყოფილი მოთხოვნები აქ გამოჩნდება</div>
+        </div>
+
+        <!-- დასრულებული -->
+        <ng-container *ngIf="pickedUpCompleted.length > 0">
+          <h2 class="sub-title">🚚 წაღებული ნივთები <span class="sub-title__count">{{ pickedUpCompleted.length }}</span></h2>
+          <div class="stub-grid">
+            <article class="stub-card" *ngFor="let offer of pickedUpCompleted; let i = index" [style.animation-delay.ms]="i * 60">
+              <ng-container *ngTemplateOutlet="routeTpl; context: { from: parcelOf(offer)?.from, to: parcelOf(offer)?.to }"></ng-container>
+              <div class="stub-card__body">
+                <p>✅ მიწოდებულია — გამგზავნი: <strong>{{ senderOf(offer)?.firstName }} {{ senderOf(offer)?.lastName }}</strong></p>
+
+                <!-- 💰 ამ მიწოდებიდან მიღებული შემოსავალი -->
+                <div class="stub-card__earnings" *ngIf="offerEarnings(offer) > 0">
+                  <span>💰 შემოსავალი</span>
+                  <span class="stub-card__earnings-value">+{{ offerEarnings(offer) | number:'1.0-2' }} ₾</span>
+                </div>
+
+                <app-handover-photos *ngIf="offer.handoverPhotos?.length"
+                  [offerId]="offer._id" role="driver" [photos]="offer.handoverPhotos || []" [readonly]="true">
+                </app-handover-photos>
+              </div>
+              <div class="stub-card__tear" aria-hidden="true"></div>
+              <div class="stub-card__footer">
+                <div class="stub-card__id">{{ formatDateTime(offer.completedAt) }}</div>
+                <div class="stub-card__footer-actions">
+                  <button *ngIf="!hasReviewed(offer)" class="btn-details" (click)="openReview(offer)">⭐ შეაფასე გამგზავნი</button>
+                  <span *ngIf="hasReviewed(offer)" class="reviewed-badge">⭐ შეფასებულია</span>
+                </div>
+              </div>
+            </article>
+          </div>
+        </ng-container>
+
+        <!-- უარყოფილი: გამგზავნმა უარყო -->
+        <ng-container *ngIf="rejectedPickupOffers.length > 0">
+          <h2 class="sub-title">❌ გამგზავნის მიერ უარყოფილი <span class="sub-title__count">{{ rejectedPickupOffers.length }}</span></h2>
+          <div class="stub-grid">
+            <article class="stub-card" *ngFor="let offer of rejectedPickupOffers; let i = index" [style.animation-delay.ms]="i * 60">
+              <ng-container *ngTemplateOutlet="routeTpl; context: { from: parcelOf(offer)?.from, to: parcelOf(offer)?.to }"></ng-container>
+              <div class="stub-card__body">
+                <p><strong>{{ senderOf(offer)?.firstName }} {{ senderOf(offer)?.lastName }}</strong>-მა უარყო თქვენი მოთხოვნა ამ ნივთის წაღებაზე</p>
+              </div>
+              <div class="stub-card__tear" aria-hidden="true"></div>
+              <div class="stub-card__footer">
+                <div class="stub-card__id">{{ formatDateTime(offer.createdAt) }}</div>
+                <button class="btn-delete" (click)="dismissRejectedOffer(offer)" [disabled]="dismissingOfferId === offer._id">
+                  {{ dismissingOfferId === offer._id ? 'იშლება…' : '🗑️ წაშლა' }}
+                </button>
+              </div>
+            </article>
+          </div>
+        </ng-container>
+
+        <!-- უარყოფილი: მე უარვყავი -->
+        <ng-container *ngIf="rejectedTripRequests.length > 0">
+          <h2 class="sub-title">❌ ჩემი უარყოფილი მოთხოვნები <span class="sub-title__count">{{ rejectedTripRequests.length }}</span></h2>
+          <div class="stub-grid">
+            <article class="stub-card" *ngFor="let req of rejectedTripRequests; let i = index" [style.animation-delay.ms]="i * 60">
+              <ng-container *ngIf="tripOf(req)">
+                <ng-container *ngTemplateOutlet="routeTpl; context: { from: tripOf(req)?.from, to: tripOf(req)?.to }"></ng-container>
+              </ng-container>
+              <div class="stub-card__body">
+                <p><strong>{{ senderOfTripRequest(req)?.firstName }} {{ senderOfTripRequest(req)?.lastName }}</strong>-ის მოთხოვნა თქვენს მგზავრობაზე</p>
+                <p class="quote" *ngIf="req.message">“{{ req.message }}”</p>
+              </div>
+              <div class="stub-card__tear" aria-hidden="true"></div>
+              <div class="stub-card__footer">
+                <div class="stub-card__id">{{ formatDateTime(req.createdAt) }}</div>
+                <button class="btn-delete" (click)="dismissRejectedTripRequest(req)" [disabled]="dismissingRequestId === req._id">
+                  {{ dismissingRequestId === req._id ? 'იშლება…' : '🗑️ წაშლა' }}
+                </button>
+              </div>
+            </article>
           </div>
         </ng-container>
       </section>
-
-      <!-- 📦 ჩემი განცხადებები (მძღოლსაც შეუძლია ამანათის გაგზავნა) -->
-      <section class="section">
-        <div class="section-header">
-          <h3>📦 ჩემი განცხადებები</h3>
-          <div class="actions">
-            <button class="btn-filled btn-sm" (click)="openSendItemFlow()">+ ახალი განცხადება</button>
-            <button class="btn-tonal btn-sm" (click)="toggleSection('userRequests')">
-              {{ isSectionOpen('userRequests') ? '▲ დამალვა' : '▼ ნახვა' }}
-              <span class="mini-badge" *ngIf="userRequests.length > 0">{{ userRequests.length }}</span>
-            </button>
-          </div>
-        </div>
-
-        <ng-container *ngIf="isSectionOpen('userRequests')">
-          <div *ngIf="isLoadingRequests" class="loading-inline">განცხადებები იტვირთება…</div>
-
-          <div *ngIf="!isLoadingRequests && userRequests.length === 0" class="empty-state">
-            <div class="empty-icon">📭</div>
-            <p>განცხადება ჯერ არ გაქვთ</p>
-            <p class="sub">გამოაგზავნეთ პირველი ამანათი ერთ წუთში</p>
-            <button class="btn-filled" (click)="openSendItemFlow()">გამოაგზავნე პირველი ამანათი</button>
-          </div>
-
-          <div class="card-list" *ngIf="!isLoadingRequests && userRequests.length > 0">
-            <div class="list-card trip-card" *ngFor="let request of userRequests">
-
-              <div class="trip-media">
-                <img
-                  *ngIf="request.images && request.images.length > 0"
-                  [src]="request.images[0]"
-                  [alt]="request.from + ' → ' + request.to"
-                  loading="lazy" />
-                <div class="trip-media__placeholder" *ngIf="!request.images || request.images.length === 0">📦</div>
-                <span class="trip-media__count" *ngIf="request.images && request.images.length > 1">
-                  +{{ request.images.length - 1 }}
-                </span>
-              </div>
-
-              <div class="route">
-                <span>{{ request.from }}</span>
-                <span class="arrow">→</span>
-                <span>{{ request.to }}</span>
-              </div>
-              <div class="trip-meta trip-meta--request">
-                <div>
-                  <span class="label">წონა</span>
-                  <span class="value">{{ request.weight }} კგ</span>
-                </div>
-                <div>
-                  <span class="label">ღირებულება</span>
-                  <span class="value">{{ request.value }} ₾</span>
-                </div>
-                <div>
-                  <span class="label">თარიღი</span>
-                  <span class="value">{{ formatDate(request.createdAt) }}</span>
-                </div>
-              </div>
-              <div class="list-card__footer">
-                <span class="id">№ {{ request._id.slice(0, 8) }}</span>
-                <div class="actions">
-                  <button *ngIf="canDeleteRequest(request)"
-                          class="btn-text btn-sm danger"
-                          (click)="deleteRequest(request._id)"
-                          [disabled]="deletingRequestId === request._id">
-                    {{ deletingRequestId === request._id ? 'იშლება…' : '🗑️ წაშლა' }}
-                  </button>
-                  <button class="btn-tonal btn-sm" (click)="viewRequestDetails(request._id)">დეტალები →</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </ng-container>
-      </section>
-
-      <!-- SETTINGS -->
-      <section class="section settings">
-        <div class="section-header">
-          <h3>პარამეტრები</h3>
-        </div>
-        <div class="settings-list">
-          <button class="settings-item" (click)="logout()">
-            <span class="icon">🚪</span>
-            <div>
-              <div class="title">გამოსვლა</div>
-              <div class="sub">ანგარიშიდან გასვლა</div>
-            </div>
-            <span class="chevron">›</span>
-          </button>
-          <button class="settings-item danger" (click)="openDeleteConfirm()">
-            <span class="icon">🗑️</span>
-            <div>
-              <div class="title">ანგარიშის წაშლა</div>
-              <div class="sub">მუდმივი და შეუქცევადი</div>
-            </div>
-            <span class="chevron">›</span>
-          </button>
-        </div>
-      </section>
-    </ng-container>
-  </ng-container>
-
-  <!-- ===== MODALS ===== -->
-
-  <!-- Conversations — ეკრანის შუაში (Center Dialog).
-       #conversationsModalRoot — TS-ში გადააქვს document.body-ში (როგორც ჩატს),
-       რომ მშობლის transform/animation-მა position:fixed არ გააფუჭოს -->
-  <div #conversationsModalRoot class="conv-backdrop" *ngIf="showConversations" (click)="toggleConversations()">
-    <div class="conv-dialog" (click)="$event.stopPropagation()">
-      <button class="conv-close" (click)="toggleConversations()" aria-label="დახურვა">✕</button>
-      <app-conversations-list
-        [currentUserId]="userId"
-        (conversationSelected)="onConversationSelected($event)">
-      </app-conversations-list>
     </div>
-  </div>
 
-  <!-- Chat — Full Screen (თავიდან იხსნება, გატანილია document.body-ში ngOnInit-ის შემდეგ) -->
-  <div #chatModalRoot class="modal-backdrop fullscreen" *ngIf="showChatModal && selectedConversation">
-    <div class="chat-fullscreen-wrapper">
-      <app-chat-modal
-        [requestId]="selectedConversation.conversationId"
-        [recipientId]="selectedConversation.userId"
-        [recipientName]="selectedConversation.userName"
-        [currentUserId]="userId"
-        (close)="closeChatModal()">
-      </app-chat-modal>
-    </div>
-  </div>
+    <!-- ========== მარცხენა სვეტი (პროფილი) ========== -->
+    <aside class="profile-sidebar-column">
 
-  <!-- Offer Detail — Bottom Sheet -->
-  <div class="modal-backdrop sheet" *ngIf="showOfferDetailModal" (click)="closeOfferDetails()">
-    <div class="modal-sheet" (click)="$event.stopPropagation()">
-      <div class="modal-handle"></div>
-      <button class="modal-close" (click)="closeOfferDetails()">✕</button>
-      <div *ngIf="selectedOffer" class="offer-detail">
-        <h3>🚚 ნივთის წაღების მოთხოვნა</h3>
-        <div class="detail-rows">
-          <div><span>გამგზავნი</span><strong>{{ senderOf(selectedOffer)?.firstName }} {{ senderOf(selectedOffer)?.lastName }}</strong></div>
-          <div><span>ტელეფონი</span><strong>{{ formatPhone(senderOf(selectedOffer)?.phone) }}</strong></div>
-          <div><span>მარშრუტი</span><strong>{{ parcelOf(selectedOffer)?.from }} → {{ parcelOf(selectedOffer)?.to }}</strong></div>
-          <div *ngIf="parcelOf(selectedOffer)?.weight">
-            <span>წონა</span><strong>{{ parcelOf(selectedOffer)?.weight }} კგ</strong>
+      <div class="tag-card" *ngIf="!isLoading">
+        <div class="tag-card__strap" aria-hidden="true"></div>
+        <div class="tag-card__grommet" aria-hidden="true"></div>
+
+        <div class="tag-card__top">
+          <div class="tag-card__avatar">{{ getUserInitials() }}</div>
+          <div class="tag-card__name">{{ firstName }} {{ lastName }}</div>
+          <div class="tag-card__email">{{ email }}</div>
+          <span class="tag-card__stamp stamp--driver">{{ getRoleLabel() }}</span>
+
+          <div class="rating-row">
+            <ng-container *ngIf="ratingCount > 0; else noRating">
+              <app-star-rating [value]="ratingAvg" [readonly]="true" size="sm"></app-star-rating>
+              <span class="rating-row__text">{{ ratingAvg | number:'1.1-1' }} ({{ ratingCount }})</span>
+            </ng-container>
+            <ng-template #noRating>
+              <span class="rating-row__text rating-row__text--empty">ჯერ შეფასება არ გაქვთ</span>
+            </ng-template>
           </div>
         </div>
-        <div class="form-actions">
-          <button class="btn-filled" (click)="respondToOffer(selectedOffer, true)"
-                  [disabled]="respondingOfferId === selectedOffer._id">
-            {{ respondingOfferId === selectedOffer._id ? 'იგზავნება…' : '✅ დათანხმება' }}
+
+        <div class="tag-card__perforation" aria-hidden="true"></div>
+
+        <div class="tag-card__status">
+          <div class="status-line" [ngClass]="phoneVerified ? 'status-line--ok' : 'status-line--warn'">
+            <span class="status-dot"></span>
+            {{ phoneVerified ? 'ტელეფონი დადასტურებულია' : 'ტელეფონი არ არის დადასტურებული' }}
+          </div>
+          <div class="status-phone">{{ formatPhone(phone) }}</div>
+        </div>
+
+        <div class="tag-card__stats">
+          <div class="stat-chip">
+            <div class="stat-chip__value">{{ driverTrips.length }}</div>
+            <div class="stat-chip__label">მგზავრობა</div>
+          </div>
+          <div class="stat-chip">
+            <div class="stat-chip__value">{{ activeCount }}</div>
+            <div class="stat-chip__label">აქტიური</div>
+          </div>
+          <div class="stat-chip stat-chip--accent">
+            <div class="stat-chip__value">{{ totalEarnings | number:'1.0-2' }}₾</div>
+            <div class="stat-chip__label">შემოსავალი</div>
+          </div>
+        </div>
+
+        <div class="tag-card__actions">
+          <button class="btn-tag btn-tag--outline" (click)="toggleEditMode()">✏️ რედაქტირება</button>
+          <button class="btn-tag btn-tag--outline" (click)="logout()">
+            <app-logout-icon [size]="30"></app-logout-icon> გამოსვლა
           </button>
-          <button class="btn-tonal" (click)="respondToOffer(selectedOffer, false)"
-                  [disabled]="respondingOfferId === selectedOffer._id">❌ უარყოფა</button>
+        </div>
+        <button class="link-danger" (click)="openDeleteConfirm()">🗑️ ანგარიშის წაშლა</button>
+      </div>
+
+      <div class="manifest-card" *ngIf="!isLoading">
+        <div class="manifest-card__title">🚘 ჩემი ავტომობილი</div>
+        <div class="manifest-grid">
+          <div class="manifest-item">
+            <div class="manifest-item__label">მოდელი</div>
+            <div class="manifest-item__value">{{ carModel || '—' }}</div>
+          </div>
+          <div class="manifest-item">
+            <div class="manifest-item__label">ნომერი</div>
+            <div class="manifest-item__value"><span class="plate-chip">{{ carPlate || '—' }}</span></div>
+          </div>
         </div>
       </div>
-    </div>
-  </div>
 
-  <!-- ⭐ Review Modal -->
+      <div *ngIf="isLoading" class="skeleton-block">იტვირთება…</div>
+    </aside>
+  </div>
+</div>
+
+<!-- ========== TOAST (body-ში გადადის) ========== -->
+<div class="toast" bodyPortal *ngIf="toast" [class.toast--err]="toast.type === 'err'" role="status">{{ toast.text }}</div>
+
+<!-- ========== ზოგადი დადასტურება (უარყოფა / მგზავრობის წაშლა) ========== -->
+<app-confirm-modal
+  *ngIf="confirmDialog"
+  [icon]="confirmDialog.danger ? '⚠️' : '❓'"
+  [title]="confirmDialog.title"
+  [message]="confirmDialog.message"
+  [okLabel]="confirmDialog.okLabel"
+  [danger]="confirmDialog.danger"
+  (confirmed)="confirmOk()"
+  (cancelled)="confirmCancel()">
+</app-confirm-modal>
+
+<!-- ========== 🚗💨 გამოსვლა ========== -->
+<app-confirm-modal
+  *ngIf="showLogoutConfirm"
+  iconType="logout"
+  title="გამოსვლა"
+  message="დარწმუნებული ხართ რომ გსურთ გამოსვლა?"
+  okLabel="გამოსვლა"
+  (confirmed)="onLogoutConfirmed()"
+  (cancelled)="showLogoutConfirm = false">
+</app-confirm-modal>
+
+<!-- ========== ანგარიშის წაშლა ========== -->
+<app-confirm-modal
+  *ngIf="showDeleteAccountModal"
+  icon="🗑️"
+  [danger]="true"
+  title="ანგარიშის წაშლა"
+  message="ანგარიში და ყველა მონაცემი სამუდამოდ წაიშლება. უკან დაბრუნება შეუძლებელია."
+  okLabel="🗑️ წაშლა"
+  [loading]="isDeletingAccount"
+  [errorMessage]="deleteAccountError"
+  (confirmed)="onDeleteAccountConfirmed()"
+  (cancelled)="onDeleteAccountCancelled()">
+</app-confirm-modal>
+
+<!-- =========================================================
+     Conversations Modal
+     #conversationsModal — TS-ში გადააქვს <body>-ში
+     ========================================================= -->
+<div class="modal-backdrop" #conversationsModal *ngIf="showConversations" (click)="toggleConversations()">
+  <div class="modal-panel modal-panel--conversations" (click)="$event.stopPropagation()">
+    <button class="modal-close" (click)="toggleConversations()">✕</button>
+    <app-conversations-list
+      [currentUserId]="userId"
+      (conversationSelected)="onConversationSelected($event)">
+    </app-conversations-list>
+  </div>
+</div>
+
+<!-- CHAT PORTAL (body-ში გავა) -->
+<ng-template #chatPortal>
+  <app-chat-modal
+    class="mobile-chat-modal"
+    *ngIf="showChatModal && selectedConversation"
+    [requestId]="selectedConversation.conversationId"
+    [recipientId]="selectedConversation.userId"
+    [recipientName]="selectedConversation.userName"
+    [currentUserId]="userId"
+    (close)="closeChatModal()">
+  </app-chat-modal>
+</ng-template>
+
+<!-- ⭐ Review Modal (body-ში გადადის) -->
+<div bodyPortal *ngIf="showReviewModal">
   <app-review-modal
-    *ngIf="showReviewModal"
     [offerId]="reviewOfferId"
     [targetName]="reviewTargetName"
     [targetRole]="reviewTargetRole"
     (submitted)="onReviewSubmitted()"
     (closed)="closeReview()">
   </app-review-modal>
-
-  <!-- Delete Account Modal -->
-  <app-delete-account-modal
-    *ngIf="showDeleteAccountModal"
-    [userEmail]="email"
-    [isDeleting]="isDeletingAccount"
-    [errorMessage]="deleteAccountError"
-    (confirmDelete)="onDeleteAccountConfirmed()"
-    (cancelled)="onDeleteAccountCancelled()">
-  </app-delete-account-modal>
 </div>
