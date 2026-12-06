@@ -1,7 +1,9 @@
 <!-- ============ HERO ============ -->
 <section class="hero" aria-labelledby="hero-title">
+  <span class="blob blob--1" aria-hidden="true"></span>
+  <span class="blob blob--2" aria-hidden="true"></span>
+
   <div class="hero__inner">
-    <!-- მარცხენა მხარე: ტექსტი -->
     <div class="hero__copy">
       <p class="hero__badge"><span aria-hidden="true">🚚</span> მარტივი • მოხერხებული • მთელი საქართველო</p>
 
@@ -15,55 +17,64 @@
       </p>
 
       <div class="hero__actions">
-        <button type="button" class="btn btn--primary btn--lg" (click)="startAsSender()">
-          ამანათის გაგზავნა
-        </button>
-        <button type="button" class="btn btn--ghost btn--lg" (click)="startAsDriver()">
-          მძღოლი ვარ, ამანათს წავიღებ
-        </button>
+        <button type="button" class="btn btn--primary btn--lg" (click)="startAsSender()">ამანათის გაგზავნა</button>
+        <button type="button" class="btn btn--ghost btn--lg" (click)="startAsDriver()">მძღოლი ვარ, ამანათს წავიღებ</button>
       </div>
 
       <p class="hero__hint" *ngIf="!isLoggedIn">უფასო რეგისტრაცია, დაახლოებით 1–2 წუთი</p>
+
+      <ul class="hero__tags" aria-label="რისი გაგზავნა შეიძლება">
+        <li *ngFor="let tag of tags">{{ tag }}</li>
+      </ul>
     </div>
 
-    <!-- მარჯვენა მხარე: სწრაფი ძიება -->
-    <form class="search" role="search" aria-label="მძღოლების ძიება მარშრუტით" (ngSubmit)="search()">
-      <div class="search__head">
-        <p class="search__title">იპოვე მძღოლი</p>
-        <p class="search__sub">აირჩიე მარშრუტი და ნახე, ვინ მიდის შენს მიმართულებით</p>
-      </div>
+    <div class="stage">
+      <span class="sticker sticker--a" aria-hidden="true">📦</span>
+      <span class="sticker sticker--b" aria-hidden="true">🛋️</span>
+      <span class="sticker sticker--c" aria-hidden="true">🚲</span>
 
-      <div class="search__field">
-        <label for="search-from">საიდან</label>
-        <select id="search-from" name="from" [(ngModel)]="searchFrom">
-          <option value="">ნებისმიერი ქალაქი</option>
-          <option *ngFor="let city of cities" [value]="city">{{ city }}</option>
-        </select>
-      </div>
+      <form class="search" role="search" aria-label="მძღოლების ძიება მარშრუტით" (ngSubmit)="search()">
+        <div class="search__head">
+          <p class="search__title">იპოვე მძღოლი</p>
+          <p class="search__sub">აირჩიე მარშრუტი და ნახე, ვინ მიდის შენს მიმართულებით</p>
+        </div>
 
-      <button type="button" class="search__swap" (click)="swapCities()" aria-label="მიმართულების შებრუნება">
-        <span aria-hidden="true">⇅</span>
-      </button>
+        <div class="search__field">
+          <label for="search-from">საიდან</label>
+          <select id="search-from" name="from" [(ngModel)]="searchFrom">
+            <option value="">ნებისმიერი ქალაქი</option>
+            <option *ngFor="let city of cities" [value]="city">{{ city }}</option>
+          </select>
+        </div>
 
-      <div class="search__field">
-        <label for="search-to">სად</label>
-        <select id="search-to" name="to" [(ngModel)]="searchTo">
-          <option value="">ნებისმიერი ქალაქი</option>
-          <option *ngFor="let city of cities" [value]="city">{{ city }}</option>
-        </select>
-      </div>
+        <button type="button" class="search__swap" (click)="swapCities()" aria-label="მიმართულების შებრუნება">
+          <span aria-hidden="true">⇅</span>
+        </button>
 
-      <button type="submit" class="btn btn--primary btn--lg btn--block search__submit">მძღოლების ძებნა</button>
-    </form>
+        <div class="search__field">
+          <label for="search-to">სად</label>
+          <select id="search-to" name="to" [(ngModel)]="searchTo">
+            <option value="">ნებისმიერი ქალაქი</option>
+            <option *ngFor="let city of cities" [value]="city">{{ city }}</option>
+          </select>
+        </div>
 
-    <!-- თეგები: ორივე სვეტის ქვემოთ -->
-    <ul class="hero__tags" aria-label="რისი გაგზავნა შეიძლება">
-      <li *ngFor="let tag of tags">{{ tag }}</li>
-    </ul>
+        <button type="submit" class="btn btn--primary btn--lg btn--block search__submit">მძღოლების ძებნა</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ანიმირებული გზა -->
+  <div class="road" aria-hidden="true">
+    <div class="road__line"></div>
+    <span class="road__truck">🚚</span>
+    <span class="road__stop road__stop--start">ბათუმი</span>
+    <span class="road__stop road__stop--mid">ქუთაისი</span>
+    <span class="road__stop road__stop--end">თბილისი</span>
   </div>
 </section>
 
-<!-- ============ ცოცხალი განცხადებები ============ -->
+<!-- ============ ამანათების განცხადებები ============ -->
 <section class="listings" aria-labelledby="requests-title">
   <header class="section-head">
     <div>
@@ -121,10 +132,10 @@
               <div><dt>დაემატა</dt><dd>{{ timeAgo(request.createdAt) }}</dd></div>
             </dl>
 
-            <button type="button" class="btn btn--primary btn--block" (click)="viewRequest(request._id)">
+            <a class="btn btn--primary btn--block" [routerLink]="'/request/' + request._id">
               განცხადების ნახვა
               <span class="sr-only">: {{ request.from }} – {{ request.to }}</span>
-            </button>
+            </a>
           </div>
         </article>
       </li>
@@ -134,6 +145,7 @@
   </div>
 </section>
 
+<!-- ============ მძღოლების მგზავრობები ============ -->
 <section class="listings listings--trips" aria-labelledby="trips-title">
   <header class="section-head">
     <div>
@@ -196,10 +208,10 @@
               ✓ უკვე აქვს {{ trip.acceptedShippings.length }} შეკვეთა
             </p>
 
-            <button type="button" class="btn btn--primary btn--block" (click)="viewTrip(trip._id)">
+            <a class="btn btn--primary btn--block" [routerLink]="'/trip/' + trip._id">
               მგზავრობის ნახვა
               <span class="sr-only">: {{ trip.from }} – {{ trip.to }}</span>
-            </button>
+            </a>
           </div>
         </article>
       </li>
@@ -244,7 +256,7 @@
 
 <!-- ============ ვისთვისაა ============ -->
 <section class="audience" aria-labelledby="audience-title">
-  <h2 id="audience-title" class="section-title section-title--center">მიკროლოჯისტიკა: ორივე მხარისთვის მოსახერხებელია</h2>
+  <h2 id="audience-title" class="section-title section-title--center">გგზავნა: ორივე მხარისთვის მოსახერხებელია</h2>
 
   <div class="audience__grid">
     <article class="audience__card audience__card--sender">
@@ -264,7 +276,7 @@
         <li>თავად წყვეტ, რომელ შეკვეთას მიიღებ</li>
         <li>კარგი შეფასებები ზრდის ნდობას და მეტ შეკვეთას გიტანს</li>
       </ul>
-      <button type="button" class="btn btn--blue" (click)="startAsDriver()">მგზავრობის დამატება</button>
+      <button type="button" class="btn btn--primary" (click)="startAsDriver()">მგზავრობის დამატება</button>
     </article>
   </div>
 </section>
@@ -305,4 +317,67 @@
       <button type="button" class="btn btn--ghost btn--lg" (click)="startAsDriver()">მგზავრობის დამატება</button>
     </ng-template>
   </div>
+</section>
+
+<!-- ============ მიმართულებები და სერვისები: დახურული ბლოკი (ბმულები HTML-ში არის, Google კითხულობს) ============ -->
+<section class="seo-map" aria-labelledby="seo-map-title">
+  <details class="seo-map__box">
+    <summary class="seo-map__summary">
+      <span class="seo-map__icon" aria-hidden="true">🗺️</span>
+      <span class="seo-map__text">
+        <h2 id="seo-map-title" class="seo-map__title">მიმართულებები და სერვისები</h2>
+        <span class="seo-map__sub">ამანათის გაგზავნა საქართველოს ქალაქებს შორის</span>
+      </span>
+      <span class="seo-map__toggle" aria-hidden="true"></span>
+    </summary>
+
+    <div class="seo-map__grid">
+
+      <nav class="seo-map__col" aria-label="სერვისები">
+        <h3><span aria-hidden="true">📦</span> სერვისები</h3>
+        <ul>
+          <li><a routerLink="/amanatis-gagzavna">ამანათის გაგზავნა</a></li>
+          <li><a routerLink="/nivtis-gagzavna">ნივთის გაგზავნა</a></li>
+          <li><a routerLink="/sabutis-gagzavna">საბუთების გაგზავნა</a></li>
+          <li><a routerLink="/iafi-amanatis-gagzavna">იაფი გაგზავნა</a></li>
+          <li><a routerLink="/amanatis-gagzavna-dghes">გაგზავნა დღესვე</a></li>
+          <li><a routerLink="/amanatis-gagzavna-regionebshi">რეგიონებში გაგზავნა</a></li>
+          <li><a routerLink="/mdzgholebistvis">მძღოლებისთვის</a></li>
+        </ul>
+      </nav>
+
+      <nav class="seo-map__col" aria-label="გაგზავნა თბილისიდან">
+        <h3><span aria-hidden="true">🚚</span> თბილისიდან</h3>
+        <ul>
+          <li><a routerLink="/amanatis-gagzavna-tbilisi-batumi">თბილისიდან ბათუმში</a></li>
+          <li><a routerLink="/amanatis-gagzavna-tbilisi-kutaisi">თბილისიდან ქუთაისში</a></li>
+          <li><a routerLink="/amanatis-gagzavna-tbilisi-zugdidi">თბილისიდან ზუგდიდში</a></li>
+          <li><a routerLink="/amanatis-gagzavna-tbilisi-telavi">თბილისიდან თელავში</a></li>
+          <li><a routerLink="/amanatis-gagzavna-tbilisi-gori">თბილისიდან გორში</a></li>
+          <li><a routerLink="/amanatis-gagzavna-tbilisi-rustavi">თბილისიდან რუსთავში</a></li>
+        </ul>
+      </nav>
+
+      <nav class="seo-map__col" aria-label="გაგზავნა თბილისში">
+        <h3><span aria-hidden="true">🏁</span> თბილისში</h3>
+        <ul>
+          <li><a routerLink="/amanatis-gagzavna-batumi-tbilisi">ბათუმიდან თბილისში</a></li>
+          <li><a routerLink="/amanatis-gagzavna-kutaisi-tbilisi">ქუთაისიდან თბილისში</a></li>
+          <li><a routerLink="/amanatis-gagzavna-zugdidi-tbilisi">ზუგდიდიდან თბილისში</a></li>
+          <li><a routerLink="/amanatis-gagzavna-telavi-tbilisi">თელავიდან თბილისში</a></li>
+          <li><a routerLink="/amanatis-gagzavna-gori-tbilisi">გორიდან თბილისში</a></li>
+          <li><a routerLink="/amanatis-gagzavna-rustavi-tbilisi">რუსთავიდან თბილისში</a></li>
+        </ul>
+      </nav>
+
+      <nav class="seo-map__col" aria-label="სხვა მარშრუტები">
+        <h3><span aria-hidden="true">🛣️</span> სხვა მარშრუტები</h3>
+        <ul>
+          <li><a routerLink="/amanatis-gagzavna-kutaisi-batumi">ქუთაისიდან ბათუმში</a></li>
+          <li><a routerLink="/amanatis-gagzavna-batumi-kutaisi">ბათუმიდან ქუთაისში</a></li>
+        </ul>
+      </nav>
+
+    </div>
+  </details>
 </section>

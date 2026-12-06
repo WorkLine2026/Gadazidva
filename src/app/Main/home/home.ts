@@ -36,6 +36,22 @@ interface Faq {
 export class HomeComponent implements OnInit, OnDestroy {
   // ============ სტატიკური კონტენტი ============
 
+     /** შიდა ბმულები SEO landing გვერდებზე (slug-ები seo-pages.data.ts-დანაა) */
+  readonly popularLinks: { slug: string; label: string }[] = [
+    { slug: 'amanatis-gagzavna', label: 'ამანათის გაგზავნა' },
+    { slug: 'nivtis-gagzavna', label: 'ნივთის გაგზავნა' },
+    { slug: 'amanatis-gagzavna-tbilisi-batumi', label: 'თბილისიდან ბათუმში' },
+    { slug: 'amanatis-gagzavna-batumi-tbilisi', label: 'ბათუმიდან თბილისში' },
+    { slug: 'amanatis-gagzavna-tbilisi-kutaisi', label: 'თბილისიდან ქუთაისში' },
+    { slug: 'amanatis-gagzavna-kutaisi-tbilisi', label: 'ქუთაისიდან თბილისში' },
+    { slug: 'amanatis-gagzavna-tbilisi-zugdidi', label: 'თბილისიდან ზუგდიდში' },
+    { slug: 'amanatis-gagzavna-regionebshi', label: 'რეგიონებში გაგზავნა' },
+    { slug: 'iafi-amanatis-gagzavna', label: 'იაფი გაგზავნა' },
+    { slug: 'sabutis-gagzavna', label: 'საბუთების გაგზავნა' },
+    { slug: 'mdzgholebistvis', label: 'მძღოლებისთვის' },
+  ];
+
+
   readonly cities: string[] = [
     'თბილისი', 'ბათუმი', 'ქუთაისი', 'რუსთავი', 'გორი', 'ზუგდიდი', 'ფოთი',
     'თელავი', 'ახალციხე', 'ოზურგეთი', 'სამტრედია', 'სიღნაღი', 'მცხეთა',
