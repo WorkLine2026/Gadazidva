@@ -379,6 +379,7 @@
     cursor: pointer;
     display: grid;
     place-items: center;
+    text-decoration: none;
     transition: all 0.25s ease;
     outline: none;
     backdrop-filter: blur(6px);
@@ -499,6 +500,29 @@
 
     .credit {
       color: var(--muted);
+    }
+
+    /* TOP.GE რეიტინგის ბეჯი */
+    .ft-rating {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 34px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--line);
+      opacity: 0.85;
+      transition: opacity 0.2s ease;
+
+      &:hover {
+        opacity: 1;
+      }
+
+      img {
+        display: block;
+        border-radius: 4px;
+      }
     }
 
     .to-top {
