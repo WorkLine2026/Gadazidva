@@ -1,7 +1,7 @@
 export const environment = {
   production: true,
-    apiUrl: 'http://localhost:10000/api',
-    socketUrl: 'http://localhost:10000/' 
+    apiUrl: 'https://ggzavnabeck.onrender.com/api',
+    socketUrl: 'https://ggzavnabeck.onrender.com/' 
 };
 
 // http://localhost:10000/
