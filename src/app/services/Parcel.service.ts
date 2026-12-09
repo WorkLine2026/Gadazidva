@@ -27,9 +27,9 @@ export interface AvailableShipping {
 
 export interface ParcelRequest {
   _id?: string;
-  userId?: string;        // 👈 დამატებულია ჩატისთვის და იდენტიფიკაციისთვის
-  senderId?: string;      // 👈 დაამატეთ ეს სტრიქონი TS2339 შეცდომის გასასწორებლად
-  senderEmail?: string;   // 👈 დამატებულია ელ.ფოსტაზე მიწერისთვის
+  userId?: string;
+  senderId?: string;
+  senderEmail?: string;
   from: string;
   to: string;
   shipDate: string;
@@ -42,9 +42,9 @@ export interface ParcelRequest {
   status?: 'pending' | 'accepted' | 'in-transit' | 'delivered';
   createdAt?: string;
   senderName?: string;
-  images?: string[];      // 👈 ატვირთული ფოტოების URL-ები (სერვერიდან დაბრუნებული)
-  acceptedDriverId?: string; // 👈 მძღოლი, ვისაც მიენდო ნივთის წაღება
-  acceptedOfferId?: string;  // 👈 დამტკიცებული PickupOffer-ის id
+  images?: string[];
+  acceptedDriverId?: string;
+  acceptedOfferId?: string;
 }
 
 export interface AcceptedShipping {
@@ -76,7 +76,7 @@ export interface DriverTrip {
   createdAt?: string;
   updatedAt?: string;
   driverName?: string;
-  images?: string[];      // 👈 ატვირთული მანქანის ფოტოების URL-ები (სერვერიდან დაბრუნებული)
+  images?: string[];
 }
 
 export interface DriverStats {
@@ -122,13 +122,13 @@ export interface PickupOffer {
   status: 'pending' | 'accepted' | 'rejected' | 'in-transit' | 'delivered' | 'cancelled';
   driverConfirmedComplete: boolean;
   senderConfirmedComplete: boolean;
-  reviewedBySender?: boolean;   // გამგზავნმა უკვე შეაფასა მძღოლი
-  reviewedByDriver?: boolean;   // მძღოლმა უკვე შეაფასა გამგზავნი
+  reviewedBySender?: boolean;
+  reviewedByDriver?: boolean;
   createdAt: string;
   updatedAt?: string;
   respondedAt?: string;
   completedAt?: string;
-  handoverPhotos?: HandoverPhoto[];   // 📸 აღების/ჩაბარების ფოტოები
+  handoverPhotos?: HandoverPhoto[];
 }
 
 export interface ApiResponse<T> {
@@ -207,14 +207,14 @@ export interface PublicProfile {
   sender: PublicRoleStats;
 }
 
-// ============ 📨 TRIP PICKUP REQUESTS (გამგზავნის მოთხოვნა კონკრეტულ მგზავრობაზე) ============
+// ============ 📨 TRIP PICKUP REQUESTS ============
 
 export interface TripPickupRequest {
   _id: string;
   tripId: string | DriverTrip;
   senderId: string | PickupOfferPersonRef;
   driverId: string | PickupOfferPersonRef;
-  parcelId?: string | ParcelRequest;   // 📦 გამგზავნის ნივთი, რომელიც ამ მოთხოვნას ეკვრის
+  parcelId?: string | ParcelRequest;
   message?: string;
   status: 'pending' | 'accepted' | 'rejected';
   createdAt: string;
@@ -236,7 +236,7 @@ export class ParcelService {
 
   private tripCreated$ = new Subject<DriverTrip>();
 
- readonly GEORGIAN_CITIES_AND_TOWNS = [
+  readonly GEORGIAN_CITIES_AND_TOWNS = [
     // 1. მსხვილი ქალაქები და რეგიონული ცენტრები
     'თბილისი', 'ბათუმი', 'ქუთაისი', 'რუსთავი', 'გორი',
     'ზუგდიდი', 'ფოთი', 'ხაშური', 'სამტრედია', 'სენაკი',
@@ -299,7 +299,7 @@ export class ParcelService {
   }
 
   /**
-   * ✅ NEW: ავტორიზაციის header-ები FormData-სთვის (Content-Type არ ეწერება,
+   * ✅ ავტორიზაციის header-ები FormData-სთვის (Content-Type არ ეწერება,
    * რომ ბრაუზერმა თავად დააყენოს multipart/form-data სწორი boundary-თი)
    */
   private getAuthHeadersForFormData(): HttpHeaders {
@@ -333,14 +333,21 @@ export class ParcelService {
 
   // ============ PUBLIC REQUESTS (HOME PAGE) ============
 
+  /**
+   * ✅ შეცვლილია: transferCache გამორთულია, რომ SSR-ზე მიღებული ძველი
+   * პასუხი ბრაუზერში არ გამოიყენოს.
+   */
   getRecentRequests(): Observable<RequestsResponse> {
-    return this.http.get<RequestsResponse>(`${this.apiUrl}/recent-requests`);
+    return this.http.get<RequestsResponse>(
+      `${this.apiUrl}/recent-requests`,
+      { transferCache: false }
+    );
   }
 
   // ============ PARCEL REQUESTS ============
 
   /**
-   * ✅ UPDATED: ახლა ორივეს იღებს — ჩვეულებრივ ParcelRequest ობიექტს (JSON)
+   * ორივეს იღებს — ჩვეულებრივ ParcelRequest ობიექტს (JSON)
    * ან FormData-ს (როცა ფოტოებია ატვირთული). FormData-ს შემთხვევაში
    * Content-Type header არ ეწერება ხელით — ბრაუზერი თავად აყენებს.
    */
@@ -425,13 +432,18 @@ export class ParcelService {
 
   // ============ PUBLIC TRIPS (HOME PAGE) ============
 
+  /**
+   * ✅ შეცვლილია: transferCache გამორთულია.
+   */
   getRecentTrips(): Observable<TripsResponse> {
-    return this.http.get<TripsResponse>(`${this.driverUrl}/recent-trips`);
+    return this.http.get<TripsResponse>(
+      `${this.driverUrl}/recent-trips`,
+      { transferCache: false }
+    );
   }
 
   /**
    * ✅ PUBLIC - ავტორიზაციის გარეშე ტრიპის დეტალების ნახვა
-   * (ისევე როგორც getParcelRequest() არის public)
    */
   getTripDetails(tripId: string): Observable<ApiResponse<DriverTrip>> {
     return this.http.get<ApiResponse<DriverTrip>>(`${this.driverUrl}/trip/${tripId}`);
@@ -440,7 +452,7 @@ export class ParcelService {
   // ============ DRIVER TRIPS ============
 
   /**
-   * ✅ UPDATED: ახლა ორივეს იღებს — ჩვეულებრივ DriverTrip ობიექტს (JSON)
+   * ორივეს იღებს — ჩვეულებრივ DriverTrip ობიექტს (JSON)
    * ან FormData-ს (როცა მანქანის ფოტოებია ატვირთული).
    */
   createTrip(data: DriverTrip | FormData): Observable<TripResponse> {
@@ -965,7 +977,7 @@ export class ParcelService {
   }
 
   /**
-   * ✅ NEW: უარყოფილი pickup-offer-ის წაშლა (მძღოლს ან სენდერს)
+   * ✅ უარყოფილი pickup-offer-ის წაშლა (მძღოლს ან სენდერს)
    */
   deletePickupOffer(offerId: string): Observable<ApiResponse<null>> {
     try {

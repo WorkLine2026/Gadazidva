@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, afterNextRender } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
@@ -7,7 +7,7 @@ import { takeUntil } from 'rxjs/operators';
 import { ParcelService, ParcelRequest, DriverTrip } from '../../services/Parcel.service';
 import { SmsVerificationService } from '../../services/smsverifikation.service';
 import { SeoService } from '../../services/seo.service';
-import { MetaPixelService } from '../../services/meta-pixel.service'; // ✅ ახალი
+import { MetaPixelService } from '../../services/meta-pixel.service';
 
 interface Step {
   id: number;
@@ -36,7 +36,7 @@ interface Faq {
 export class HomeComponent implements OnInit, OnDestroy {
   // ============ სტატიკური კონტენტი ============
 
-     /** შიდა ბმულები SEO landing გვერდებზე (slug-ები seo-pages.data.ts-დანაა) */
+  /** შიდა ბმულები SEO landing გვერდებზე (slug-ები seo-pages.data.ts-დანაა) */
   readonly popularLinks: { slug: string; label: string }[] = [
     { slug: 'amanatis-gagzavna', label: 'ამანათის გაგზავნა' },
     { slug: 'nivtis-gagzavna', label: 'ნივთის გაგზავნა' },
@@ -50,7 +50,6 @@ export class HomeComponent implements OnInit, OnDestroy {
     { slug: 'sabutis-gagzavna', label: 'საბუთების გაგზავნა' },
     { slug: 'mdzgholebistvis', label: 'მძღოლებისთვის' },
   ];
-
 
   readonly cities: string[] = [
     'თბილისი', 'ბათუმი', 'ქუთაისი', 'რუსთავი', 'გორი', 'ზუგდიდი', 'ფოთი',
@@ -143,17 +142,22 @@ export class HomeComponent implements OnInit, OnDestroy {
     private smsService: SmsVerificationService,
     private cdr: ChangeDetectorRef,
     private seo: SeoService,
-    private pixel: MetaPixelService // ✅ ახალი
-  ) {}
+    private pixel: MetaPixelService
+  ) {
+    // ✅ განცხადებები იტვირთება მხოლოდ ბრაუზერში, hydration-ის დასრულების შემდეგ.
+    // სერვერზე არ სრულდება, ამიტომ ძველი SSR/transfer-cache მონაცემი აღარ ჩანს.
+    afterNextRender(() => {
+      this.loadRecentRequests();
+      this.loadRecentTrips();
+    });
+  }
 
   ngOnInit(): void {
     this.setSeo();
-    this.loadRecentRequests();
-    this.loadRecentTrips();
 
     this.smsService.isLoggedIn$.pipe(takeUntil(this.destroy$)).subscribe((status) => {
       this.isLoggedIn = status;
-      this.cdr.detectChanges();
+      this.cdr.markForCheck();
     });
 
     this.parcelService
@@ -212,7 +216,6 @@ export class HomeComponent implements OnInit, OnDestroy {
       {
         '@context': 'https://schema.org',
         '@type': 'FAQPage',
-        // ეკრანზე ხილულ FAQ-ს ემთხვევა (იგივე მასივი)
         mainEntity: this.faqs.map((f) => ({
           '@type': 'Question',
           name: f.question,
@@ -270,7 +273,6 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   /** გამგზავნი: შესულს → /send, სტუმარს → /register */
   startAsSender(): void {
-    // ✅ Meta Pixel: ამანათის გაგზავნის განზრახვა
     this.pixel.trackCustom('StartAsSender', { logged_in: this.isLoggedIn });
 
     this.isLoggedIn
@@ -280,7 +282,6 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   /** მძღოლი: შესულს → /pickup, სტუმარს → /register */
   startAsDriver(): void {
-    // ✅ Meta Pixel: მძღოლად დაწყების განზრახვა
     this.pixel.trackCustom('StartAsDriver', { logged_in: this.isLoggedIn });
 
     this.isLoggedIn
@@ -288,9 +289,8 @@ export class HomeComponent implements OnInit, OnDestroy {
       : this.router.navigate(['/register'], { queryParams: { role: 'driver' } });
   }
 
-  /** /listing გვერდმა უნდა წაიკითხოს ?from=&to= (იხ. ინსტრუქცია) */
+  /** /listing გვერდმა უნდა წაიკითხოს ?from=&to= */
   search(): void {
-    // ✅ Meta Pixel: მარშრუტის ძიება
     this.pixel.track('Search', {
       search_string: `${this.searchFrom || 'ნებისმიერი'} - ${this.searchTo || 'ნებისმიერი'}`,
     });
