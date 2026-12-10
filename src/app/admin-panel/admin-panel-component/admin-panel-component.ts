@@ -180,7 +180,7 @@ export class AdminPanelComponent implements OnInit {
     { h: 'განცხადება', f: 'requestId' }, { h: 'წაკითხულია', f: 'isRead' }, { h: 'დრო', f: 'timestamp' }
   ];
 
-  // ✅ NEW: ცოცხალი მონაცემების სვეტები (სახელებით, ID-ების ნაცვლად)
+  // ✅ ცოცხალი მონაცემების სვეტები (სახელებით, ID-ების ნაცვლად)
   readonly REVIEW_LIVE_COLS: Col[] = [
     { h: 'რეიტინგი', f: 'rating' }, { h: 'კომენტარი', f: 'comment' },
     { h: 'ვინ შეაფასა', f: 'reviewerName' }, { h: 'ტელ.', f: 'reviewerPhone' },
@@ -235,7 +235,7 @@ export class AdminPanelComponent implements OnInit {
 
   userDetail: any = null;
   userDetailLoading = false;
-  userExtras: any = null; // ✅ NEW
+  userExtras: any = null;
 
   deleted: any = null;
   deletedLoading = false;
@@ -465,6 +465,20 @@ export class AdminPanelComponent implements OnInit {
       return;
     }
     this.act(this.call('PUT', `users/${u._id}/role`, { role }), () => {
+      this.load('users');
+      if (this.userDetail?.user?._id === u._id) this.openUser(u._id);
+    });
+  }
+
+  // ✅ NEW: ნომრის ხელით დადასტურება / დადასტურების მოხსნა
+  togglePhoneVerified(u: any) {
+    const verify = !u.phoneVerified;
+    const text = verify
+      ? `${this.fullName(u)} — ნომერი (${u.phone}) დადასტურდეს ხელით?`
+      : `${this.fullName(u)} — ნომრის დადასტურება მოიხსნას?`;
+    if (!confirm(text)) return;
+
+    this.act(this.call('PUT', `users/${u._id}/verify-phone`, { verified: verify }), () => {
       this.load('users');
       if (this.userDetail?.user?._id === u._id) this.openUser(u._id);
     });

@@ -117,7 +117,13 @@
           <tr *ngFor="let u of lists.users.items">
             <td><a href="javascript:void(0)" (click)="openUser(u._id)">{{ fullName(u) }}</a></td>
             <td>{{ u.personalNumber }}</td><td>{{ u.email }}</td><td>{{ u.phone }}</td>
-            <td>{{ fmt(u.phoneVerified) }}</td>
+            <!-- ✅ NEW: ხელით დადასტურება -->
+            <td>
+              <button class="btn sm" (click)="togglePhoneVerified(u)"
+                      [title]="u.phoneVerified ? 'დადასტურების მოხსნა' : 'ხელით დადასტურება'">
+                {{ u.phoneVerified ? '✓' : '✗ დადასტურება' }}
+              </button>
+            </td>
             <td><select [ngModel]="u.role" (ngModelChange)="changeRole(u, $event)">
               <option value="sender">გამგზავნი</option><option value="driver">მძღოლი</option><option value="admin">ადმინი</option></select></td>
             <td>{{ fmt(u.carModel) }}</td><td>{{ fmt(u.carPlate) }}</td>
@@ -334,6 +340,10 @@
         <h2>{{ fullName(userDetail.user) }}
           <span class="tag" [ngClass]="userDetail.user.isBanned ? 'banned' : 'active'">{{ userDetail.user.isBanned ? 'დაბლოკილი' : 'აქტიური' }}</span></h2>
         <div class="act">
+          <!-- ✅ NEW: ნომრის ხელით დადასტურება -->
+          <button class="btn" (click)="togglePhoneVerified(userDetail.user)">
+            {{ userDetail.user.phoneVerified ? 'დადასტურების მოხსნა' : 'ნომრის დადასტურება' }}
+          </button>
           <button class="btn" (click)="toggleBan(userDetail.user)">{{ userDetail.user.isBanned ? 'განბლოკვა' : 'დაბლოკვა' }}</button>
           <button class="btn danger" (click)="deleteUser(userDetail.user)">მომხმარებლის წაშლა</button>
           <button class="btn pri" (click)="closeUser()">✕ დახურვა</button>
