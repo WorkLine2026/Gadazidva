@@ -34,6 +34,8 @@ $font: 'Noto Sans Georgian', 'BPG Nino Mtavruli', 'Segoe UI', system-ui, sans-se
 
 @mixin mobile { @media (max-width: 768px) { @content; } }
 @mixin tablet { @media (max-width: 1024px) { @content; } }
+@mixin small  { @media (max-width: 400px)  { @content; } }   // პატარა ტელეფონები
+@mixin tiny   { @media (max-width: 340px)  { @content; } }   // 320px ეკრანები
 
 @mixin pill-btn {
   display: inline-flex;
@@ -286,14 +288,14 @@ $font: 'Noto Sans Georgian', 'BPG Nino Mtavruli', 'Segoe UI', system-ui, sans-se
 }
 
 // -------------------------------------------------------------
-//  TABS
+//  TABS  (5 ტაბი: ახალი / აქტიური / მგზავრობები / გაგზავნილი / ისტორია)
 // -------------------------------------------------------------
 .tabs {
   position: sticky;
   top: 0;
   z-index: 20;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
   padding: 6px;
   background: rgba(255, 255, 255, 0.92);
@@ -309,7 +311,7 @@ $font: 'Noto Sans Georgian', 'BPG Nino Mtavruli', 'Segoe UI', system-ui, sans-se
   @include pill-btn;
   position: relative;
   min-height: 48px;
-  padding: 8px 10px;
+  padding: 8px 8px;
   border: 0;
   background: transparent;
   color: $muted;
@@ -342,14 +344,20 @@ $font: 'Noto Sans Georgian', 'BPG Nino Mtavruli', 'Segoe UI', system-ui, sans-se
   .is-active &__count { background: rgba(255, 255, 255, 0.25); }
   .is-active &__count--hot { background: $orange; }
 
+  @include tablet {
+    font-size: 13px;
+    gap: 5px;
+  }
+
   @include mobile {
     flex-direction: column;
     gap: 0;
     min-height: 54px;
-    padding: 6px 2px;
-    font-size: 11.5px;
+    padding: 6px 1px;
+    font-size: 10.5px;
+    letter-spacing: -0.01em;
 
-    .tab__count { position: absolute; top: 2px; right: 4px; min-width: 18px; height: 18px; font-size: 10.5px; }
+    .tab__count { position: absolute; top: 2px; right: 2px; min-width: 17px; height: 17px; padding: 0 4px; font-size: 10px; }
   }
 }
 
@@ -770,6 +778,15 @@ $font: 'Noto Sans Georgian', 'BPG Nino Mtavruli', 'Segoe UI', system-ui, sans-se
   font-size: 13px;
 
   &:hover:not(:disabled) { background: $navy; color: #fff; }
+
+  // აქცენტური ვარიანტი (მაგ. "⭐ შეაფასე")
+  &--accent {
+    border-color: $orange;
+    background: $orange-soft;
+    color: $orange;
+
+    &:hover:not(:disabled) { background: $orange; color: #fff; }
+  }
 }
 
 .btn-delete {
@@ -807,7 +824,7 @@ $font: 'Noto Sans Georgian', 'BPG Nino Mtavruli', 'Segoe UI', system-ui, sans-se
 // -------------------------------------------------------------
 .stub-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 18px;
 
   @include mobile { grid-template-columns: 1fr; }
@@ -1046,6 +1063,166 @@ $font: 'Noto Sans Georgian', 'BPG Nino Mtavruli', 'Segoe UI', system-ui, sans-se
 }
 
 // -------------------------------------------------------------
+//  📦 "გაგზავნილი" ტაბის ბარათები
+// -------------------------------------------------------------
+.stub-card--sent {
+  &:hover { transform: translateY(-4px); box-shadow: $shadow-card; }
+
+  .stub-card__media {
+    aspect-ratio: 16 / 8;
+
+    img { transition: transform 0.5s ease; }
+
+    // ფოტოს ქვედა გრადიენტი, რომ ბეჯი/ტექსტი კარგად ჩანდეს
+    &::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0 0;
+      height: 45%;
+      background: linear-gradient(180deg, transparent, rgba($navy, 0.35));
+      pointer-events: none;
+    }
+  }
+
+  &:hover .stub-card__media img { transform: scale(1.05); }
+
+  .stub-card__media-count { z-index: 1; }
+}
+
+// დასრულებული ბარათი: მწვანე ჩრდილი
+.stub-card--done { box-shadow: 0 8px 24px rgba($green, 0.12); }
+
+// სტატუსის ბეჯი ფოტოზე
+.media-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 1;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  background: rgba(255, 255, 255, 0.95);
+  color: $navy;
+  box-shadow: 0 6px 16px rgba($navy, 0.2);
+  backdrop-filter: blur(6px);
+
+  &--pending    { color: #b45309; background: #fff7e6; }
+  &--accepted   { color: $green-dark; background: $green-soft; }
+  &--in-transit { color: $blue; background: $blue-soft; }
+  &--delivered  { color: #fff; background: linear-gradient(135deg, #2cc47f, $green); }
+}
+
+// სტატუსის ხაზი (4 ნაბიჯი)
+.progress {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 14px 2px 6px;
+
+  &__item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    text-align: center;
+
+    // ხაზი წინა წერტილამდე
+    &:not(:first-child)::before {
+      content: '';
+      position: absolute;
+      top: 6px;
+      right: 50%;
+      width: 100%;
+      height: 3px;
+      border-radius: 2px;
+      background: $line;
+      z-index: 0;
+    }
+
+    &.is-reached:not(:first-child)::before {
+      background: linear-gradient(90deg, $orange-light, $orange);
+    }
+  }
+
+  &__dot {
+    position: relative;
+    z-index: 1;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid $line;
+    transition: all 0.2s;
+  }
+
+  &__label {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: $muted;
+    line-height: 1.2;
+  }
+
+  &__item.is-reached &__dot {
+    border-color: $orange;
+    background: $orange;
+  }
+
+  &__item.is-current &__dot {
+    box-shadow: 0 0 0 5px rgba($orange, 0.22);
+    animation: unread-pulse 2.2s ease-in-out infinite;
+  }
+
+  &__item.is-reached &__label { color: $navy; }
+}
+
+// მძღოლის ბარათი (მიწოდებულ ნივთებზე)
+.person-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: $radius-sm;
+  background: linear-gradient(180deg, #fbfdff, #f1f6ff);
+  border: 1px solid $line;
+
+  &__avatar {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: linear-gradient(135deg, $navy, $blue);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 900;
+    box-shadow: 0 6px 14px rgba($navy, 0.25);
+  }
+
+  &__text  { flex: 1; min-width: 0; }
+  &__label { font-size: 11px; color: $muted; font-weight: 700; }
+  &__name  { font-size: 15px; font-weight: 900; color: $navy; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &__sub   { margin-top: 2px; font-size: 12px; color: $muted; font-weight: 600; }
+
+  &__call {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: $green-soft;
+    font-size: 18px;
+    text-decoration: none;
+    transition: transform 0.2s, background 0.2s;
+
+    &:hover { transform: scale(1.1); background: $green; }
+  }
+}
+
+// -------------------------------------------------------------
 //  EMPTY STATE
 // -------------------------------------------------------------
 .empty-panel {
@@ -1194,7 +1371,11 @@ $font: 'Noto Sans Georgian', 'BPG Nino Mtavruli', 'Segoe UI', system-ui, sans-se
   .toast,
   .menu-pop,
   .qa.has-unread,
-  .tab__count--hot { animation: none; }
+  .tab__count--hot,
+  .progress__item.is-current .progress__dot { animation: none; }
+
+  .stub-card--sent:hover { transform: none; }
+  .stub-card--sent:hover .stub-card__media img { transform: none; }
 }
 
 // -------------------------------------------------------------
@@ -1222,4 +1403,189 @@ $font: 'Noto Sans Georgian', 'BPG Nino Mtavruli', 'Segoe UI', system-ui, sans-se
   border-radius: $radius-sm;
 
   &:hover { background: $red-soft; }
+}
+
+// =============================================================
+//  📱 პატარა ეკრანები (≤400px) და 320px (≤340px)
+// =============================================================
+@include small {
+
+  .profile-shell { padding: 14px 10px 112px; }
+
+  // ---- header ----
+  .route-header {
+    margin-bottom: 16px;
+
+    &__path { max-width: 200px; margin-bottom: 10px; }
+    &__eyebrow { font-size: 11px; padding: 4px 11px; }
+    &__title { font-size: 26px; }
+  }
+  .btn-ghost { padding: 8px 14px; font-size: 13px; }
+
+  // ---- სწრაფი მოქმედებები ----
+  .quick-actions { gap: 6px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .qa { min-height: 52px; font-size: 10.5px; border-radius: 14px; }
+  .qa .qa__icon { font-size: 18px; }
+  .unread-badge { min-width: 18px; height: 18px; font-size: 10.5px; }
+  .qa .unread-badge { top: 3px; right: 5px; }
+
+  // ---- ტაბები: არააქტიურს მხოლოდ იკონი, აქტიურს იკონი + სახელი ----
+  .tabs {
+    display: flex;
+    gap: 2px;
+    padding: 4px;
+  }
+
+  .tabs .tab {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 46px;
+    padding: 6px 2px;
+    font-size: 17px;           // იკონის ზომა
+
+    // ტექსტი ვიზუალურად იმალება, მაგრამ screen-reader-ისთვის რჩება
+    > span:not(.tab__count) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    &.is-active {
+      flex: 3 1 0;
+      flex-direction: row;
+      gap: 5px;
+      font-size: 14px;
+      padding: 6px 8px;
+
+      > span:not(.tab__count) {
+        position: static;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip: auto;
+        font-size: 12px;
+      }
+    }
+
+    .tab__count { top: -3px; right: 0; min-width: 16px; height: 16px; font-size: 9.5px; }
+  }
+
+  .sub-title { font-size: 15px; margin-top: 10px; &__count { min-width: 22px; height: 22px; font-size: 11px; } }
+
+  // ---- ბირკა (პროფილი) ----
+  .tag-card {
+    padding: 46px 16px 18px;
+
+    &__avatar { width: 70px; height: 70px; font-size: 25px; }
+    &__name { font-size: 18px; }
+    &__email { font-size: 12px; }
+    &__perforation { margin: 0 -16px 16px; }
+    &__stats { gap: 6px; }
+    &__actions { grid-template-columns: 1fr; }
+  }
+  .status-phone { font-size: 16px; }
+  .btn-tag { min-height: 44px; font-size: 13px; }
+  .stat-chip { padding: 10px 4px; &__value { font-size: 16px; } &__label { font-size: 10.5px; } }
+
+  .manifest-card { padding: 16px; border-radius: $radius-md; }
+  .manifest-grid { gap: 8px; }
+  .manifest-item { padding: 10px; &__value { font-size: 14px; } }
+  .plate-chip { font-size: 13px; padding: 3px 9px; }
+
+  // ---- ფორმა ----
+  .form-panel {
+    padding: 16px 14px;
+
+    &__header h3 { font-size: 20px; }
+    &__actions { flex-direction: column; .btn-primary, .btn-secondary { width: 100%; } }
+  }
+
+  // ---- ბილეთის ბარათები ----
+  .stub-grid { gap: 14px; }
+
+  .stub-card {
+    &__route { padding: 10px 14px 4px; gap: 6px; flex-wrap: wrap; }
+    &__body  { padding: 6px 14px 14px; }
+    &__footer { padding: 10px 14px; gap: 8px; }
+    &__id { font-size: 11.5px; }
+    &__actions { gap: 8px; padding: 0 14px 14px; }
+    &__earnings { padding: 9px 12px; font-size: 12px; }
+    &__earnings-value { font-size: 14px; }
+
+    // თარიღი მთელ სიგანეზე, დანარჩენი ორი — ერთ რიგში
+    &__info {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+
+      .info-cell:first-child { grid-column: 1 / -1; }
+    }
+  }
+
+  .type-tag { padding: 7px 14px; font-size: 12px; }
+
+  // გრძელი ქალაქების სახელები გადავიდეს ახალ ხაზზე, არ გავიდეს ეკრანიდან
+  .route-name {
+    font-size: 13.5px;
+    white-space: normal;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .route-track { min-width: 10px; }
+
+  .info-cell { padding: 8px 10px; &__value { font-size: 12.5px; } }
+  .chip { font-size: 12px; padding: 4px 10px; }
+
+  .btn-accept, .btn-reject { min-height: 48px; padding: 10px 8px; font-size: 13.5px; }
+  .btn-details, .btn-delete { padding: 8px 12px; font-size: 12.5px; }
+  .btn-call { font-size: 13px; padding: 7px 13px; }
+  .reviewed-badge { font-size: 11.5px; padding: 5px 10px; }
+
+  .step { font-size: 11px; padding: 4px 10px 4px 5px; }
+  .hint { font-size: 12.5px; }
+
+  // "გაგზავნილი" ბარათები
+  .media-badge { top: 8px; left: 8px; padding: 5px 11px; font-size: 11px; }
+  .progress { margin: 12px 0 4px; &__label { font-size: 9.5px; } &__dot { width: 13px; height: 13px; } &__item:not(:first-child)::before { top: 5px; } }
+  .person-row { padding: 10px; gap: 10px; &__avatar { flex-basis: 38px; width: 38px; height: 38px; font-size: 14px; } &__name { font-size: 14px; } &__call { flex-basis: 36px; width: 36px; height: 36px; } }
+
+  .empty-panel { padding: 28px 14px; &__icon { font-size: 38px; } &__title { font-size: 16px; } &__sub { font-size: 13px; } }
+  .skeleton-block { padding: 28px 14px; font-size: 13px; }
+
+  // ---- მოდალები / ტოსტი ----
+  .modal-backdrop { padding: 10px; }
+  .modal-panel { padding: 16px; h3 { font-size: 18px; } }
+  .modal-close { top: 10px; right: 10px; width: 34px; height: 34px; }
+  .toast { font-size: 13px; padding: 11px 16px; bottom: 88px; }
+}
+
+@include tiny {
+
+  .profile-shell { padding: 12px 8px 108px; }
+  .route-header__title { font-size: 23px; }
+
+  // ბარათის შიდა დაშორებები კიდევ უფრო ვიწროვდება
+  .stub-card {
+    &__route { padding: 8px 12px 4px; }
+    &__body  { padding: 6px 12px 12px; }
+    &__footer { padding: 9px 12px; }
+    &__actions { padding: 0 12px 12px; }
+  }
+
+  // ღილაკები ერთმანეთის ქვეშ, რომ ტექსტი არ დაიჭრას
+  .stub-card__actions { grid-template-columns: 1fr; }
+
+  .stub-card__footer-actions { width: 100%; justify-content: flex-end; }
+
+  .route-name { font-size: 13px; }
+
+  .qa { font-size: 10px; }
+
+  .stat-chip__value { font-size: 15px; }
+  .tag-card__avatar { width: 64px; height: 64px; font-size: 22px; }
+
+  .progress__label { font-size: 9px; letter-spacing: -0.02em; }
+  .person-row__sub { display: none; }
 }

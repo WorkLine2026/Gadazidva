@@ -9,7 +9,9 @@ import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { SmsVerificationService, UserProfile } from '../../services/smsverifikation.service';
-import { ParcelService, DriverTrip, PickupOffer, TripPickupRequest, HandoverPhoto } from '../../services/Parcel.service';
+import {
+  ParcelService, DriverTrip, PickupOffer, TripPickupRequest, HandoverPhoto, ParcelRequest
+} from '../../services/Parcel.service';
 import { ConversationsListComponent, Conversation } from '../../chat/conversations-list-component/conversations-list-component';
 import { ChatModalImprovedComponent } from '../../chat/chat-modal-component/chat-modal-component';
 import { SocketNotificationService } from '../../services/Socketnotification.service';
@@ -22,7 +24,8 @@ import { BodyPortalDirective } from '../directives/body-portal.directive';
 import { ConfirmModalComponent } from '../confirm-modal-component/confirm-modal-component';
 import { LogoutIconComponent } from '../directives/logout-icon.component';
 
-type ProfileTab = 'new' | 'active' | 'trips' | 'history';
+// 📦 დაემატა 'sent' — მძღოლის მიერ გაგზავნილი ნივთები
+type ProfileTab = 'new' | 'active' | 'trips' | 'sent' | 'history';
 
 interface ConfirmDialog {
   title: string;
@@ -111,6 +114,13 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
   respondingOfferId: string | null = null;
   completingOfferId: string | null = null;
 
+  // 📦 მძღოლის მიერ გაგზავნილი ნივთები (მძღოლი, როგორც გამგზავნი)
+  mySentRequests: ParcelRequest[] = [];   // ჩემი განცხადებები (ჯერ არ მიწოდებული)
+  sentCompleted: PickupOffer[] = [];      // ჩემი გაგზავნილი და მიწოდებული ნივთები
+  isLoadingSent = false;
+  deletingParcelId: string | null = null;
+  confirmingSenderOfferId: string | null = null;
+
   // 🚪 გამოსვლა + 🗑️ ანგარიშის წაშლა
   showLogoutConfirm = false;
   showDeleteAccountModal = false;
@@ -188,6 +198,11 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
     return this.pickedUpCompleted.length + this.rejectedPickupOffers.length + this.rejectedTripRequests.length;
   }
 
+  /** 📦 გაგზავნილი: ჩემი განცხადებები + მიწოდებული ნივთები */
+  get sentCount(): number {
+    return this.mySentRequests.length + this.sentCompleted.length;
+  }
+
   /**
    * 💰 ჯამური შემოსავალი — მხოლოდ სრულად დასრულებული (delivered) მიწოდებებიდან.
    */
@@ -232,6 +247,7 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
           this.loadIncomingTripRequests();
           this.loadMyOutgoingOffers();
           this.loadRatingStats();
+          this.loadMySent();
         }
       });
   }
@@ -328,6 +344,7 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
           this.loadIncomingTripRequests();
           this.loadMyOutgoingOffers();
           this.loadRatingStats();
+          this.loadMySent();
         } else {
           this.errorMessage = res.message ?? 'მომხმარებლის ინფორმაცია ვერ ჩაიკითხა';
         }
@@ -473,6 +490,157 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
   }
 
   // ============================================================
+  // 📦 გაგზავნილი ნივთები (მძღოლი, როგორც გამგზავნი)
+  // ============================================================
+  private loadMySent(): void {
+    this.isLoadingSent = true;
+    this.cdr.detectChanges();
+
+    let pending = 2;
+    const done = () => {
+      pending--;
+      if (pending === 0) {
+        this.isLoadingSent = false;
+        this.cdr.detectChanges();
+      }
+    };
+
+    // ჩემი განცხადებები (მიწოდებულები ცალკე სექციაში ჩანს)
+    this.parcelService.getUserRequests()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+      next: (res) => {
+        const all = res.success && res.requests ? res.requests : [];
+        this.mySentRequests = all.filter(r => r.status !== 'delivered');
+        done();
+      },
+      error: (err) => {
+        this.mySentRequests = [];
+        console.error('Error loading my parcel requests:', err);
+        done();
+      }
+    });
+
+    // ჩემი გაგზავნილი და მიწოდებული ნივთები
+    this.parcelService.getMySentCompleted()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+      next: (res) => {
+        this.sentCompleted = res.success && res.offers ? res.offers : [];
+        done();
+      },
+      error: (err) => {
+        this.sentCompleted = [];
+        console.error('Error loading sent-completed offers:', err);
+        done();
+      }
+    });
+  }
+
+  parcelStatusLabel(status: string | undefined): string {
+    switch (status) {
+      case 'accepted':   return '✅ მძღოლი დათანხმდა';
+      case 'in-transit': return '🚚 გზაშია';
+      case 'delivered':  return '📬 მიწოდებულია';
+      case 'pending':
+      default:           return '⏳ ელოდება მძღოლს';
+    }
+  }
+
+  // 🧭 სტატუსის ხაზი (განცხადების ცხოვრების ციკლი)
+  readonly parcelSteps = ['გამოქვეყნდა', 'მძღოლი', 'გზაშია', 'მიწოდებული'];
+
+  parcelStatusKey(status: string | undefined): string {
+    return status || 'pending';
+  }
+
+  parcelStep(status: string | undefined): number {
+    switch (status) {
+      case 'accepted':   return 2;
+      case 'in-transit': return 3;
+      case 'delivered':  return 4;
+      default:           return 1;
+    }
+  }
+
+  initialsOf(person: any): string {
+    if (!person) return '?';
+    return `${(person.firstName || '').charAt(0)}${(person.lastName || '').charAt(0)}`.toUpperCase() || '?';
+  }
+
+  /** 🔎 განცხადების დეტალების გვერდი — route შეუსაბამე შენს routing-ს */
+  viewParcelDetails(parcelId: string): void {
+    if (!parcelId) return;
+    this.router.navigate(['/request', parcelId]);
+  }
+
+  canDeleteParcel(parcel: ParcelRequest): boolean {
+    return !parcel.status || parcel.status === 'pending';
+  }
+
+  deleteParcel(parcel: ParcelRequest): void {
+    if (!parcel._id) return;
+    const id = parcel._id;
+    this.askConfirm({
+      title: 'განცხადების წაშლა',
+      message: 'დარწმუნებული ხართ, რომ გსურთ ამ განცხადების წაშლა? უკან დაბრუნება შეუძლებელი იქნება.',
+      okLabel: '🗑️ წაშლა',
+      danger: true,
+      onOk: () => this.doDeleteParcel(id)
+    });
+  }
+
+  private doDeleteParcel(parcelId: string): void {
+    this.deletingParcelId = parcelId;
+    this.cdr.detectChanges();
+
+    this.parcelService.deleteParcelRequest(parcelId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+      next: (res) => {
+        this.deletingParcelId = null;
+        if (res.success) {
+          this.mySentRequests = this.mySentRequests.filter(p => p._id !== parcelId);
+          this.showToast('განცხადება წაიშალა');
+        } else {
+          this.showToast('❌ ' + (res.message ?? 'წაშლა ვერ მოხერხდა'), 'err');
+        }
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.deletingParcelId = null;
+        this.showToast('❌ ' + (err.error?.message || 'წაშლა ვერ მოხერხდა'), 'err');
+      }
+    });
+  }
+
+  /** გამგზავნი (მძღოლი) ადასტურებს, რომ ნივთი მიიღო */
+  confirmSenderComplete(offer: PickupOffer): void {
+    this.confirmingSenderOfferId = offer._id;
+    this.cdr.detectChanges();
+
+    this.parcelService.confirmPickupCompleteBySender(offer._id)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+      next: (res) => {
+        this.confirmingSenderOfferId = null;
+        if (res.success) {
+          this.showToast('✅ მიწოდება დადასტურდა');
+          this.loadPickupOffers();
+          this.loadMySent();
+        } else {
+          this.showToast('❌ ' + (res.message || 'ოპერაცია ვერ შესრულდა'), 'err');
+        }
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.confirmingSenderOfferId = null;
+        this.showToast('❌ ' + (err.error?.message || 'ოპერაცია ვერ შესრულდა'), 'err');
+      }
+    });
+  }
+
+  // ============================================================
   // pickup-offer: პასუხი / წაშლა / დასრულება
   // ============================================================
   confirmRejectOffer(offer: PickupOffer): void {
@@ -595,11 +763,22 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
   // ============================================================
   // ⭐ შეფასების სისტემა
   // ============================================================
+  /** მძღოლი აფასებს გამგზავნს (წაღებული ნივთები) */
   openReview(offer: PickupOffer): void {
     const sender = this.senderOf(offer);
     this.reviewOfferId = offer._id;
     this.reviewTargetName = sender ? `${sender.firstName} ${sender.lastName}` : 'გამგზავნი';
     this.reviewTargetRole = 'sender';
+    this.showReviewModal = true;
+    this.cdr.detectChanges();
+  }
+
+  /** მძღოლი (როგორც გამგზავნი) აფასებს სხვა მძღოლს (გაგზავნილი ნივთები) */
+  openReviewForDriver(offer: PickupOffer): void {
+    const driver = this.driverOf(offer);
+    this.reviewOfferId = offer._id;
+    this.reviewTargetName = driver ? `${driver.firstName} ${driver.lastName}` : 'მძღოლი';
+    this.reviewTargetRole = 'driver';
     this.showReviewModal = true;
     this.cdr.detectChanges();
   }
@@ -614,12 +793,17 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
     this.showReviewModal = false;
     this.reviewOfferId = '';
     this.loadPickupOffers();
+    this.loadMySent();
     this.loadRatingStats();
     this.showToast('✅ მადლობა შეფასებისთვის!');
   }
 
   hasReviewed(offer: PickupOffer): boolean {
     return !!offer.reviewedByDriver;
+  }
+
+  hasReviewedAsSender(offer: PickupOffer): boolean {
+    return !!offer.reviewedBySender;
   }
 
   // ============================================================

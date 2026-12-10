@@ -133,6 +133,11 @@
           🚗 <span>მგზავრობები</span>
           <span class="tab__count" *ngIf="driverTrips.length > 0">{{ driverTrips.length }}</span>
         </button>
+        <!-- 📦 ახალი ტაბი: მძღოლის მიერ გაგზავნილი ნივთები -->
+        <button class="tab" role="tab" [class.is-active]="tab === 'sent'" (click)="selectTab('sent')">
+          📦 <span>გაგზავნილი</span>
+          <span class="tab__count" *ngIf="sentCount > 0">{{ sentCount }}</span>
+        </button>
         <button class="tab" role="tab" [class.is-active]="tab === 'history'" (click)="selectTab('history')">
           🕘 <span>ისტორია</span>
           <span class="tab__count" *ngIf="historyCount > 0">{{ historyCount }}</span>
@@ -219,15 +224,27 @@
 
         <div class="stub-grid" *ngIf="inProgressOffers.length > 0">
           <article class="stub-card" *ngFor="let offer of inProgressOffers; let i = index" [style.animation-delay.ms]="i * 60">
-            <div class="type-tag type-tag--active">🚚 მიწოდების პროცესშია</div>
+            <div class="type-tag type-tag--active">
+              {{ isCurrentUserDriver(offer) ? '🚚 მიწოდების პროცესშია' : '📦 ჩემი ნივთი გზაშია' }}
+            </div>
             <ng-container *ngTemplateOutlet="routeTpl; context: { from: parcelOf(offer)?.from, to: parcelOf(offer)?.to }"></ng-container>
 
             <div class="stub-card__body">
+              <!-- მძღოლის რეჟიმი -->
               <p *ngIf="isCurrentUserDriver(offer)">
                 გამგზავნი: <strong>{{ senderOf(offer)?.firstName }} {{ senderOf(offer)?.lastName }}</strong>
               </p>
               <a class="btn-call" *ngIf="isCurrentUserDriver(offer) && senderOf(offer)?.phone" [href]="telHref(senderOf(offer)?.phone)">
                 📞 {{ formatPhone(senderOf(offer)?.phone) }}
+              </a>
+
+              <!-- გამგზავნის რეჟიმი (მე გავგზავნე ნივთი) -->
+              <p *ngIf="!isCurrentUserDriver(offer)">
+                მძღოლი: <strong>{{ driverOf(offer)?.firstName }} {{ driverOf(offer)?.lastName }}</strong>
+                <span *ngIf="driverOf(offer)?.carModel"> · {{ driverOf(offer)?.carModel }}</span>
+              </p>
+              <a class="btn-call" *ngIf="!isCurrentUserDriver(offer) && driverOf(offer)?.phone" [href]="telHref(driverOf(offer)?.phone)">
+                📞 {{ formatPhone(driverOf(offer)?.phone) }}
               </a>
 
               <!-- ნაბიჯები (მხოლოდ მძღოლისთვის) -->
@@ -251,6 +268,7 @@
               </app-handover-photos>
             </div>
 
+            <!-- მძღოლის მოქმედებები -->
             <ng-container *ngIf="isCurrentUserDriver(offer)">
               <div class="stub-card__tear" aria-hidden="true"></div>
               <div class="stub-card__actions stub-card__actions--single">
@@ -264,6 +282,21 @@
                 </p>
                 <p class="hint hint--wait" *ngIf="offer.driverConfirmedComplete">
                   ⏳ გამგზავნის დადასტურების მოლოდინში
+                </p>
+              </div>
+            </ng-container>
+
+            <!-- გამგზავნის მოქმედებები (მძღოლი, როგორც გამგზავნი) -->
+            <ng-container *ngIf="!isCurrentUserDriver(offer)">
+              <div class="stub-card__tear" aria-hidden="true"></div>
+              <div class="stub-card__actions stub-card__actions--single">
+                <button *ngIf="offer.driverConfirmedComplete && !offer.senderConfirmedComplete" class="btn-accept"
+                  (click)="confirmSenderComplete(offer)"
+                  [disabled]="confirmingSenderOfferId === offer._id">
+                  {{ confirmingSenderOfferId === offer._id ? 'ინახება…' : '✅ ნივთი მივიღე' }}
+                </button>
+                <p class="hint hint--wait" *ngIf="!offer.driverConfirmedComplete">
+                  ⏳ მძღოლი ჯერ არ დაუსრულებია მიწოდებას
                 </p>
               </div>
             </ng-container>
@@ -330,6 +363,135 @@
             </div>
           </article>
         </div>
+      </section>
+
+      <!-- ========== 📦 გაგზავნილი (მძღოლი, როგორც გამგზავნი) ========== -->
+      <section *ngIf="!isEditing && tab === 'sent'" class="tab-panel">
+
+        <div *ngIf="isLoadingSent" class="skeleton-block">გაგზავნილი ნივთები იტვირთება…</div>
+
+        <div class="empty-panel" *ngIf="!isLoadingSent && sentCount === 0">
+          <div class="empty-panel__icon">📦</div>
+          <div class="empty-panel__title">გაგზავნილი ნივთი ჯერ არ გაქვთ</div>
+          <div class="empty-panel__sub">თქვენ მიერ გამოქვეყნებული განცხადებები და გაგზავნილი ნივთები აქ გამოჩნდება</div>
+          <button class="btn-primary empty-panel__cta" (click)="openSendFlow()">+ ნივთის გაგზავნა</button>
+        </div>
+
+        <!-- 📋 ჩემი განცხადებები -->
+        <ng-container *ngIf="!isLoadingSent && mySentRequests.length > 0">
+          <h2 class="sub-title">📋 ჩემი განცხადებები <span class="sub-title__count">{{ mySentRequests.length }}</span></h2>
+          <div class="stub-grid">
+            <article class="stub-card stub-card--sent" *ngFor="let p of mySentRequests; let i = index"
+              [style.animation-delay.ms]="i * 60">
+
+              <div class="stub-card__media">
+                <img *ngIf="p.images && p.images.length > 0" [src]="p.images[0]"
+                  [alt]="p.from + ' → ' + p.to" loading="lazy" />
+                <div class="stub-card__media-placeholder" *ngIf="!p.images || p.images.length === 0">📦</div>
+                <span class="media-badge" [ngClass]="'media-badge--' + parcelStatusKey(p.status)">
+                  {{ parcelStatusLabel(p.status) }}
+                </span>
+                <span class="stub-card__media-count" *ngIf="p.images && p.images.length > 1">+{{ p.images.length - 1 }}</span>
+              </div>
+
+              <ng-container *ngTemplateOutlet="routeTpl; context: { from: p.from, to: p.to }"></ng-container>
+
+              <div class="stub-card__body">
+                <div class="stub-card__info">
+                  <div class="info-cell">
+                    <div class="info-cell__label">📅 თარიღი</div>
+                    <div class="info-cell__value">{{ formatDate(p.shipDate) }}</div>
+                  </div>
+                  <div class="info-cell">
+                    <div class="info-cell__label">⚖️ წონა</div>
+                    <div class="info-cell__value">{{ p.weight }} კგ</div>
+                  </div>
+                  <div class="info-cell">
+                    <div class="info-cell__label">💰 ღირებულება</div>
+                    <div class="info-cell__value">{{ p.value }} ₾</div>
+                  </div>
+                </div>
+
+                <!-- სტატუსის ხაზი -->
+                <div class="progress" aria-hidden="true">
+                  <div class="progress__item" *ngFor="let s of parcelSteps; let idx = index"
+                    [class.is-reached]="parcelStep(p.status) >= idx + 1"
+                    [class.is-current]="parcelStep(p.status) === idx + 1">
+                    <span class="progress__dot"></span>
+                    <span class="progress__label">{{ s }}</span>
+                  </div>
+                </div>
+
+                <p class="quote" *ngIf="p.description">“{{ p.description }}”</p>
+              </div>
+
+              <div class="stub-card__tear" aria-hidden="true"></div>
+
+              <div class="stub-card__footer">
+                <div class="stub-card__id">{{ p._id ? '№ ' + p._id.slice(0, 8) : '' }}</div>
+                <div class="stub-card__footer-actions">
+                  <button *ngIf="canDeleteParcel(p)" class="btn-delete" (click)="deleteParcel(p)"
+                    [disabled]="deletingParcelId === p._id">
+                    {{ deletingParcelId === p._id ? 'იშლება…' : '🗑️' }}
+                  </button>
+                  <button class="btn-details" *ngIf="p._id" (click)="viewParcelDetails(p._id)">დეტალები →</button>
+                </div>
+              </div>
+            </article>
+          </div>
+        </ng-container>
+
+        <!-- ✅ მიწოდებული ნივთები -->
+        <ng-container *ngIf="!isLoadingSent && sentCompleted.length > 0">
+          <h2 class="sub-title">✅ მიწოდებული ნივთები <span class="sub-title__count">{{ sentCompleted.length }}</span></h2>
+          <div class="stub-grid">
+            <article class="stub-card stub-card--sent stub-card--done" *ngFor="let offer of sentCompleted; let i = index"
+              [style.animation-delay.ms]="i * 60">
+
+              <div class="stub-card__media">
+                <img *ngIf="parcelOf(offer)?.images?.length" [src]="parcelOf(offer).images[0]"
+                  [alt]="parcelOf(offer)?.from + ' → ' + parcelOf(offer)?.to" loading="lazy" />
+                <div class="stub-card__media-placeholder" *ngIf="!parcelOf(offer)?.images?.length">📬</div>
+                <span class="media-badge media-badge--delivered">📬 მიწოდებულია</span>
+              </div>
+
+              <ng-container *ngTemplateOutlet="routeTpl; context: { from: parcelOf(offer)?.from, to: parcelOf(offer)?.to }"></ng-container>
+
+              <div class="stub-card__body">
+                <!-- მძღოლის ბარათი -->
+                <div class="person-row">
+                  <span class="person-row__avatar">{{ initialsOf(driverOf(offer)) }}</span>
+                  <div class="person-row__text">
+                    <div class="person-row__label">მძღოლი</div>
+                    <div class="person-row__name">{{ driverOf(offer)?.firstName }} {{ driverOf(offer)?.lastName }}</div>
+                    <div class="person-row__sub" *ngIf="driverOf(offer)?.carModel">🚘 {{ driverOf(offer)?.carModel }}</div>
+                  </div>
+                  <a class="person-row__call" *ngIf="driverOf(offer)?.phone" [href]="telHref(driverOf(offer)?.phone)" aria-label="დარეკვა">📞</a>
+                </div>
+
+                <div class="chips" *ngIf="parcelOf(offer)?.weight || parcelOf(offer)?.value">
+                  <span class="chip" *ngIf="parcelOf(offer)?.weight">⚖️ {{ parcelOf(offer)?.weight }} კგ</span>
+                  <span class="chip" *ngIf="parcelOf(offer)?.value">💰 {{ parcelOf(offer)?.value }} ₾</span>
+                </div>
+
+                <app-handover-photos *ngIf="offer.handoverPhotos?.length"
+                  [offerId]="offer._id" role="sender" [photos]="offer.handoverPhotos || []" [readonly]="true">
+                </app-handover-photos>
+              </div>
+
+              <div class="stub-card__tear" aria-hidden="true"></div>
+
+              <div class="stub-card__footer">
+                <div class="stub-card__id">{{ formatDateTime(offer.completedAt) }}</div>
+                <div class="stub-card__footer-actions">
+                  <button *ngIf="!hasReviewedAsSender(offer)" class="btn-details btn-details--accent" (click)="openReviewForDriver(offer)">⭐ შეაფასე</button>
+                  <span *ngIf="hasReviewedAsSender(offer)" class="reviewed-badge">⭐ შეფასებულია</span>
+                  <button class="btn-details" *ngIf="parcelOf(offer)?._id" (click)="viewParcelDetails(parcelOf(offer)._id)">დეტალები →</button>
+                </div>
+              </div>
+            </article>
+          </div>
+        </ng-container>
       </section>
 
       <!-- ========== 🕘 ისტორია ========== -->
