@@ -1,0 +1,290 @@
+// ============================================================
+// Ggzavna.ge — განცხადების რედაქტირების ფორმა
+// ============================================================
+$navy: #14213d;
+$navy-soft: #1c2b4f;
+$orange: #ff6b2c;
+$orange-dark: #f25a17;
+$orange-soft: #fff1ea;
+$bg-soft: #f6f7fb;
+$border: #e4e7ee;
+$text: #14213d;
+$muted: #6b7691;
+$danger: #e11d48;
+$danger-soft: #fff1f3;
+
+:host {
+  display: block;
+}
+
+.epf {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px 20px 20px;
+  background: linear-gradient(180deg, #fff 0%, #fffaf7 100%);
+  border-radius: 20px;
+  color: $text;
+  animation: epf-in .25s ease-out;
+
+  // ზედა ნარინჯისფერი ზოლი
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 20px;
+    right: 20px;
+    height: 3px;
+    border-radius: 0 0 4px 4px;
+    background: linear-gradient(90deg, $orange, #ff9a5c);
+  }
+}
+
+@keyframes epf-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+// ---------- HEADER ----------
+.epf-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid $border;
+}
+
+.epf-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 800;
+  color: $navy;
+
+  // სქრინზე სათაურის გვერდით არსებული ნარინჯისფერი ხაზი
+  &::before {
+    content: '';
+    width: 5px;
+    height: 24px;
+    border-radius: 4px;
+    background: $orange;
+  }
+}
+
+.epf-id {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: $navy;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .03em;
+  white-space: nowrap;
+}
+
+// ---------- GRID ----------
+.epf-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+// ---------- FIELD ----------
+.epf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+
+  label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    color: $muted;
+  }
+
+  input,
+  select,
+  textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 14px;
+    font: inherit;
+    font-size: 14px;
+    color: $text;
+    background: #fff;
+    border: 1.5px solid $border;
+    border-radius: 12px;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s, background .15s;
+
+    &::placeholder { color: #a3adc2; }
+
+    &:hover:not(:disabled) { border-color: #cdd3e0; }
+
+    &:focus {
+      border-color: $orange;
+      box-shadow: 0 0 0 4px rgba(255, 107, 44, .14);
+    }
+
+    &:disabled {
+      background: $bg-soft;
+      color: #9aa4ba;
+      cursor: not-allowed;
+    }
+
+    &.is-invalid {
+      border-color: $danger;
+      background: $danger-soft;
+
+      &:focus { box-shadow: 0 0 0 4px rgba(225, 29, 72, .14); }
+    }
+  }
+
+  // select — საკუთარი ისარი
+  select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 38px;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2314213d' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 76px;
+    line-height: 1.45;
+  }
+
+  input[type='date'] {
+    cursor: pointer;
+    min-height: 46px;
+  }
+
+  // number ველების ისრები
+  input[type='number'] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+    &::-webkit-outer-spin-button,
+    &::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  }
+}
+
+// ---------- ERROR / HINT ----------
+.epf-hint {
+  font-size: 12px;
+  font-weight: 600;
+  color: $danger;
+}
+
+// ფორმის დონის შეცდომა (ერთი და იგივე ქალაქი)
+div.epf-hint {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: $danger-soft;
+  border: 1px solid rgba(225, 29, 72, .2);
+}
+
+.epf-alert {
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: $danger-soft;
+  border: 1px solid rgba(225, 29, 72, .25);
+  color: #be123c;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+// ---------- ACTIONS ----------
+.epf-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  padding-top: 16px;
+  border-top: 1px dashed $border;
+}
+
+.epf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 11px 22px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: $navy;
+  background: #fff;
+  border: 1.5px solid $border;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform .08s, box-shadow .15s, border-color .15s, background .15s, opacity .15s;
+
+  &:hover:not(:disabled) {
+    border-color: $navy;
+    background: $bg-soft;
+  }
+
+  &:active:not(:disabled) { transform: translateY(1px); }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 4px rgba(255, 107, 44, .22);
+  }
+
+  &:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+  }
+
+  // 💾 შენახვა — ნარინჯისფერი, როგორც "ძებნა"
+  &--primary {
+    color: #fff;
+    border-color: transparent;
+    background: linear-gradient(135deg, $orange 0%, $orange-dark 100%);
+    box-shadow: 0 8px 18px rgba(255, 107, 44, .32);
+
+    &:hover:not(:disabled) {
+      border-color: transparent;
+      background: linear-gradient(135deg, #ff7a40 0%, $orange 100%);
+      box-shadow: 0 10px 22px rgba(255, 107, 44, .4);
+    }
+
+    &:disabled {
+      box-shadow: none;
+      background: #ffc9b0;
+    }
+  }
+}
+
+// ---------- RESPONSIVE ----------
+@media (max-width: 640px) {
+  .epf {
+    padding: 18px 14px 16px;
+    gap: 14px;
+  }
+
+  .epf-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .epf-header {
+    flex-wrap: wrap;
+  }
+
+  .epf-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .epf-btn {
+    width: 100%;
+  }
+}

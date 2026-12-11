@@ -1,0 +1,96 @@
+:host { display: block; }
+
+.edit-form {
+  padding: 18px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  &__head {
+    h3 { margin: 2px 0 0; font-size: 18px; color: #0f172a; }
+  }
+  &__eyebrow {
+    font-size: 11px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: #64748b;
+    font-weight: 600;
+  }
+  &__actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 4px;
+  }
+}
+
+.lock-note {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.grid {
+  display: grid;
+  gap: 12px;
+  &--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 640px) {
+    &--2 { grid-template-columns: 1fr; }
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+
+  &__label { font-size: 12px; font-weight: 600; color: #475569; }
+
+  &__input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    font: inherit;
+    font-size: 14px;
+    color: #0f172a;
+    background: #fff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+
+    &:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, .15); }
+    &:disabled { background: #f1f5f9; color: #94a3b8; cursor: not-allowed; }
+    &.is-invalid { border-color: #E11D48; }
+    &--area { resize: vertical; min-height: 80px; }
+  }
+
+  &__hint { font-size: 12px; color: #E11D48; }
+}
+
+.alert-error {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff1f2;
+  color: #be123c;
+  font-size: 13px;
+}
+
+.btn-save, .btn-cancel {
+  padding: 10px 18px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: opacity .15s, transform .05s;
+  &:active { transform: translateY(1px); }
+  &:disabled { opacity: .6; cursor: not-allowed; }
+}
+.btn-save { background: #2563eb; color: #fff; }
+.btn-cancel { background: #fff; color: #334155; border-color: #cbd5e1; }

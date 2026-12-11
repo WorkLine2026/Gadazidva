@@ -24,6 +24,12 @@ import { BodyPortalDirective } from '../directives/body-portal.directive';
 import { ConfirmModalComponent } from '../confirm-modal-component/confirm-modal-component';
 import { LogoutIconComponent } from '../directives/logout-icon.component';
 
+import { EditParcelFormComponent } from '../edit-parcel-form-component/edit-parcel-form-component';
+// ✏️ მგზავრობის რედაქტირების ფორმა (პირდაპირ ბარათში)
+import { EditTripFormComponent } from '../edit-trip-form-component/edit-trip-form-component';
+
+
+
 // 📦 დაემატა 'sent' — მძღოლის მიერ გაგზავნილი ნივთები
 type ProfileTab = 'new' | 'active' | 'trips' | 'sent' | 'history';
 
@@ -62,6 +68,8 @@ const PICKUP_NOTIFICATION_TYPES = [
     BodyPortalDirective,
     ConfirmModalComponent,
     LogoutIconComponent,
+    EditParcelFormComponent,
+    EditTripFormComponent,
   ]
 })
 export class DriverProfileComponent implements OnInit, OnDestroy {
@@ -92,6 +100,9 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
   isLoadingTrips = false;
   deletingTripId: string | null = null;
 
+  // ✏️ რომელი მგზავრობა რედაქტირდება ამჟამად (ბარათი ფორმად გადაიქცევა)
+  editingTripId: string | null = null;
+
   showConversations = false;
   showChatModal = false;
   selectedConversation: Conversation | null = null;
@@ -120,6 +131,9 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
   isLoadingSent = false;
   deletingParcelId: string | null = null;
   confirmingSenderOfferId: string | null = null;
+
+  // ✏️ რომელი განცხადება რედაქტირდება ამჟამად (ბარათი ფორმად გადაიქცევა)
+  editingParcelId: string | null = null;
 
   // 🚪 გამოსვლა + 🗑️ ანგარიშის წაშლა
   showLogoutConfirm = false;
@@ -279,6 +293,11 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
   selectTab(tab: ProfileTab): void {
     this.tab = tab;
     this.tabChosen = true;
+
+    // ✏️ ტაბის შეცვლისას ღია რედაქტირების ფორმები იხურება
+    // (ფორმა მაინც ნადგურდება, ამიტომ დაბრუნებისას ძველი "ღია" მდგომარეობა არ დარჩეს)
+    this.editingTripId = null;
+    this.editingParcelId = null;
   }
 
   /** პირველი ჩატვირთვის შემდეგ ავტომატურად ვირჩევთ ყველაზე საჭირო ტაბს */
@@ -383,8 +402,12 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
   }
 
   private loadDriverTrips(): void {
-    this.isLoadingTrips = true;
-    this.cdr.detectChanges();
+    // 🐞 ჩატვირთვის ინდიკატორი მხოლოდ პირველად — წინააღმდეგ შემთხვევაში
+    // სიის ბლოკი ნადგურდება და ღია რედაქტირების ფორმა იკარგება
+    if (this.driverTrips.length === 0) {
+      this.isLoadingTrips = true;
+      this.cdr.detectChanges();
+    }
 
     this.parcelService.getDriverTrips()
       .pipe(takeUntil(this.destroy$))
@@ -392,11 +415,21 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
       next: (res: any) => {
         this.isLoadingTrips = false;
         this.driverTrips = res.success && res.trips ? res.trips : [];
+
+        // თუ რედაქტირებადი მგზავრობა აღარ არსებობს ან დასრულდა/გაუქმდა — ფორმას ვხურავთ
+        if (this.editingTripId) {
+          const editing = this.driverTrips.find(t => t._id === this.editingTripId);
+          if (!editing || !this.canEditTrip(editing)) {
+            this.editingTripId = null;
+          }
+        }
+
         this.cdr.detectChanges();
       },
       error: (err) => {
         this.isLoadingTrips = false;
         this.driverTrips = [];
+        this.editingTripId = null;
         console.error('Error loading driver trips:', err);
         this.cdr.detectChanges();
       }
@@ -493,14 +526,26 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
   // 📦 გაგზავნილი ნივთები (მძღოლი, როგორც გამგზავნი)
   // ============================================================
   private loadMySent(): void {
-    this.isLoadingSent = true;
-    this.cdr.detectChanges();
+    // 🐞 ჩატვირთვის ინდიკატორი მხოლოდ პირველად — რომ ღია რედაქტირების ფორმა არ განადგურდეს
+    if (this.mySentRequests.length === 0 && this.sentCompleted.length === 0) {
+      this.isLoadingSent = true;
+      this.cdr.detectChanges();
+    }
 
     let pending = 2;
     const done = () => {
       pending--;
       if (pending === 0) {
         this.isLoadingSent = false;
+
+        // თუ რედაქტირებადი განცხადება აღარ არის pending ან აღარ არსებობს — ფორმას ვხურავთ
+        if (this.editingParcelId) {
+          const editing = this.mySentRequests.find(p => p._id === this.editingParcelId);
+          if (!editing || !this.canEditParcel(editing)) {
+            this.editingParcelId = null;
+          }
+        }
+
         this.cdr.detectChanges();
       }
     };
@@ -572,6 +617,34 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
   viewParcelDetails(parcelId: string): void {
     if (!parcelId) return;
     this.router.navigate(['/request', parcelId]);
+  }
+
+  // ============================================================
+  // ✏️ განცხადების რედაქტირება (ბარათი ფორმად გადაიქცევა)
+  // ============================================================
+  /** რედაქტირება შეიძლება მხოლოდ სანამ მძღოლი არ დათანხმებულა */
+  canEditParcel(parcel: ParcelRequest): boolean {
+    return !parcel.status || parcel.status === 'pending';
+  }
+
+  openEditParcel(parcel: ParcelRequest): void {
+    if (!parcel._id) return;
+    this.editingParcelId = parcel._id;
+    this.cdr.detectChanges();
+  }
+
+  closeEditParcel(): void {
+    this.editingParcelId = null;
+    this.cdr.detectChanges();
+  }
+
+  onParcelSaved(updated: ParcelRequest): void {
+    this.mySentRequests = this.mySentRequests.map(p =>
+      p._id === updated._id ? { ...p, ...updated } : p
+    );
+    this.editingParcelId = null;
+    this.showToast('✅ განცხადება განახლდა');
+    this.cdr.detectChanges();
   }
 
   canDeleteParcel(parcel: ParcelRequest): boolean {
@@ -664,6 +737,8 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
         this.respondingOfferId = null;
         if (res.success) {
           this.loadPickupOffers();
+          // მძღოლის საკუთარი განცხადების სტატუსიც შეიძლება შეცვლილიყო
+          this.loadMySent();
           this.showToast(accept ? '✅ დათანხმდით — ნივთი მიწოდების პროცესშია' : 'მოთხოვნა უარყოფილია');
           if (accept) this.tab = 'active';
         } else {
@@ -831,6 +906,8 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
         if (res.success) {
           this.loadIncomingTripRequests();
           this.loadPickupOffers();
+          // დათანხმებულ შეკვეთას მგზავრობის ბარათზე გავლენა აქვს (მარშრუტი/ფასი იბლოკება)
+          this.loadDriverTrips();
           if (accept) this.tab = 'active';
           this.showToast(accept
             ? '✅ დათანხმდით — გამომგზავნმა შეტყობინება მიიღო'
@@ -968,7 +1045,7 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
     return 'tel:+' + (digits.startsWith('995') ? digits : '995' + digits);
   }
 
-  formatDate(dateString: string): string {
+  formatDate(dateString: string | undefined): string {
     if (!dateString) return '—';
     return new Date(dateString).toLocaleDateString('ka-GE', {
       year: 'numeric', month: 'short', day: 'numeric'
@@ -1166,8 +1243,37 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
     this.router.navigate(['/trip', tripId]);
   }
 
+  // ============================================================
+  // ✏️ მგზავრობის რედაქტირება (ბარათი ფორმად გადაიქცევა)
+  // ============================================================
+  /** რედაქტირება შეიძლება მხოლოდ სანამ მგზავრობა გაუქმებული/დასრულებული არ არის */
+  canEditTrip(trip: DriverTrip): boolean {
+    return trip.status !== 'completed' && trip.status !== 'cancelled';
+  }
+
+  openEditTrip(trip: DriverTrip): void {
+    if (!trip._id) return;
+    this.editingTripId = trip._id;
+    this.cdr.detectChanges();
+  }
+
+  closeEditTrip(): void {
+    this.editingTripId = null;
+    this.cdr.detectChanges();
+  }
+
+  onTripSaved(updated: DriverTrip): void {
+    this.driverTrips = this.driverTrips.map(t =>
+      t._id === updated._id ? { ...t, ...updated } : t
+    );
+    this.editingTripId = null;
+    this.showToast('✅ მგზავრობა განახლდა');
+    this.cdr.detectChanges();
+  }
+
+  /** 🐞 გასწორებულია: მგზავრობა, რომელზეც უკვე არის დათანხმებული შეკვეთა, ვერ წაიშლება */
   canDeleteTrip(trip: DriverTrip): boolean {
-    return true;
+    return !(trip.acceptedShippings && trip.acceptedShippings.length > 0);
   }
 
   deleteTrip(tripId: string): void {

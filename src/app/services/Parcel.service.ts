@@ -402,6 +402,22 @@ export class ParcelService {
     }
   }
 
+  /**
+   * ✅ PROTECTED - მხოლოდ sender-ს შეუძლია საკუთარი (pending) განცხადების რედაქტირება
+   */
+  updateParcelRequest(requestId: string, data: Partial<ParcelRequest>): Observable<ApiResponse<ParcelRequest>> {
+    try {
+      this.ensureAuthenticated();
+      return this.http.put<ApiResponse<ParcelRequest>>(
+        `${this.apiUrl}/request/${requestId}`,
+        data,
+        { headers: this.getAuthHeaders() }
+      );
+    } catch (err) {
+      return throwError(() => err);
+    }
+  }
+
   republishRequest(requestId: string): Observable<ApiResponse<ParcelRequest>> {
     try {
       this.ensureAuthenticated();
@@ -493,6 +509,10 @@ export class ParcelService {
     }
   }
 
+  /**
+   * ✅ PROTECTED - მძღოლის საკუთარი მგზავრობის რედაქტირება
+   * (იყენებს EditTripFormComponent პროფილის გვერდზე)
+   */
   updateTrip(tripId: string, data: Partial<DriverTrip>): Observable<ApiResponse<DriverTrip>> {
     try {
       this.ensureAuthenticated();
@@ -922,17 +942,21 @@ export class ParcelService {
     return shipDate >= today;
   }
 
+  /**
+   * 🐞 გასწორებულია: `new Date('არასწორი')` არ აგდებს შეცდომას, არამედ Invalid Date-ს
+   * აბრუნებს — ამიტომ ძველი try/catch ვერაფერს იჭერდა და გამოდიოდა "NaN.NaN.NaN".
+   * ახლა თარიღს პირდაპირ ვამოწმებთ და არასწორის შემთხვევაში '—' ბრუნდება.
+   */
   formatDate(dateString: string): string {
     if (!dateString) return '—';
-    try {
-      const date = new Date(dateString);
-      const day = String(date.getDate()).padStart(2, '0');
-      const month = String(date.getMonth() + 1).padStart(2, '0');
-      const year = date.getFullYear();
-      return `${day}.${month}.${year}`;
-    } catch {
-      return '—';
-    }
+
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return '—';
+
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const year = date.getFullYear();
+    return `${day}.${month}.${year}`;
   }
 
   formatPrice(price: number): string {

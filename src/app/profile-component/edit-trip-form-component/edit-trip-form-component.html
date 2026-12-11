@@ -1,0 +1,66 @@
+<form class="edit-form" [formGroup]="form" (ngSubmit)="save()">
+  <div class="edit-form__head">
+    <span class="edit-form__eyebrow">რედაქტირება</span>
+    <h3>მგზავრობის შეცვლა</h3>
+  </div>
+
+  <div class="lock-note" *ngIf="isLocked">
+    🔒 მგზავრობაზე უკვე არის დათანხმებული შეკვეთა, ამიტომ მარშრუტისა და ფასის შეცვლა შეუძლებელია.
+  </div>
+
+  <datalist id="trip-cities">
+    <option *ngFor="let c of cities" [value]="c"></option>
+  </datalist>
+
+  <div class="grid grid--2">
+    <div class="field">
+      <label class="field__label">საიდან</label>
+      <input type="text" class="field__input" formControlName="from" list="trip-cities"
+        [class.is-invalid]="isInvalid('from')" />
+      <span class="field__hint" *ngIf="isInvalid('from')">მიუთითეთ გამგზავრების ქალაქი</span>
+    </div>
+    <div class="field">
+      <label class="field__label">სად</label>
+      <input type="text" class="field__input" formControlName="to" list="trip-cities"
+        [class.is-invalid]="isInvalid('to')" />
+      <span class="field__hint" *ngIf="isInvalid('to')">მიუთითეთ დანიშნულების ქალაქი</span>
+    </div>
+  </div>
+
+  <div class="field">
+    <label class="field__label">გამგზავრების დრო</label>
+    <input type="datetime-local" class="field__input" formControlName="departureDate"
+      [class.is-invalid]="isInvalid('departureDate')" />
+    <span class="field__hint" *ngIf="isInvalid('departureDate')">მიუთითეთ თარიღი და დრო</span>
+  </div>
+
+  <div class="grid grid--2">
+    <div class="field">
+      <label class="field__label">თავისუფალი ადგილი (კგ)</label>
+      <input type="number" min="1" step="1" class="field__input" formControlName="availableSpace"
+        [class.is-invalid]="isInvalid('availableSpace')" />
+      <span class="field__hint" *ngIf="isInvalid('availableSpace')">მინიმუმ 1 კგ</span>
+    </div>
+    <div class="field">
+      <label class="field__label">ფასი (₾/კგ)</label>
+      <input type="number" min="0" step="0.1" class="field__input" formControlName="pricePerKg"
+        [class.is-invalid]="isInvalid('pricePerKg')" />
+      <span class="field__hint" *ngIf="isInvalid('pricePerKg')">მიუთითეთ ფასი</span>
+    </div>
+  </div>
+
+  <div class="field">
+    <label class="field__label">კომენტარი</label>
+    <textarea class="field__input field__input--area" rows="3" formControlName="comments"
+      maxlength="500"></textarea>
+  </div>
+
+  <div class="alert-error" *ngIf="errorMessage">⚠️ {{ errorMessage }}</div>
+
+  <div class="edit-form__actions">
+    <button type="submit" class="btn-save" [disabled]="isSaving">
+      {{ isSaving ? 'ინახება…' : '💾 შენახვა' }}
+    </button>
+    <button type="button" class="btn-cancel" (click)="cancel()" [disabled]="isSaving">გაუქმება</button>
+  </div>
+</form>

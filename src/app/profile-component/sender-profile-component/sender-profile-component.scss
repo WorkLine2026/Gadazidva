@@ -657,7 +657,12 @@ $font: 'Noto Sans Georgian', 'BPG Nino Mtavruli', 'Segoe UI', system-ui, sans-se
     &::after { content: ''; flex: 1; border-top: 2px dashed $line; }
   }
 }
-
+// დაამატე ბოლოში: sender-profile-component.scss და driver-profile-component.scss
+// რედაქტირების ფორმა მთელ სიგანეზე გაიშლება და არ გამოიწურება ვიწრო ბარათში
+.stub-card--editing {
+  grid-column: 1 / -1;
+  animation: none;
+}
 .field {
   display: flex;
   flex-direction: column;

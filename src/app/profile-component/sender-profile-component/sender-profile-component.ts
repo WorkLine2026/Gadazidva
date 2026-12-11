@@ -21,6 +21,8 @@ import { HandoverPhotosComponent } from '../handover-photos-component/handover-p
 import { BodyPortalDirective } from '../directives/body-portal.directive';
 import { ConfirmModalComponent } from '../confirm-modal-component/confirm-modal-component';
 import { LogoutIconComponent } from '../directives/logout-icon.component';
+// ✏️ განცხადების რედაქტირების ფორმა (პირდაპირ ბარათში)
+import { EditParcelFormComponent } from '../edit-parcel-form-component/edit-parcel-form-component';
 
 
 interface ParcelRequest {
@@ -32,6 +34,12 @@ interface ParcelRequest {
   status: 'pending' | 'accepted' | 'in-transit' | 'delivered';
   createdAt: string;
   images?: string[];
+  // ✏️ რედაქტირებისთვის საჭირო ველები
+  shipDate?: string;
+  description?: string;
+  senderPhone?: string;
+  recipientPhone?: string;
+  notes?: string;
 }
 
 type ProfileTab = 'new' | 'active' | 'requests' | 'history';
@@ -70,6 +78,7 @@ const PICKUP_NOTIFICATION_TYPES = [
     BodyPortalDirective,
     ConfirmModalComponent,
     LogoutIconComponent,
+    EditParcelFormComponent,
   ]
 })
 export class SenderProfileComponent implements OnInit, OnDestroy {
@@ -95,6 +104,9 @@ export class SenderProfileComponent implements OnInit, OnDestroy {
   userRequests: ParcelRequest[] = [];
   isLoadingRequests = false;
   deletingRequestId: string | null = null;
+
+  // ✏️ რომელი განცხადება რედაქტირდება ამჟამად (ბარათი ფორმად გადაიქცევა)
+  editingRequestId: string | null = null;
 
   showConversations = false;
   showChatModal = false;
@@ -234,6 +246,8 @@ export class SenderProfileComponent implements OnInit, OnDestroy {
           this.loadPickupOffers();
           this.loadOutgoingTripRequests();
           this.loadRatingStats();
+          // 📦 განცხადების სტატუსი შეიძლება შეცვლილიყო (მაგ. მძღოლი დათანხმდა)
+          this.loadUserRequests();
         }
       });
   }
@@ -265,6 +279,10 @@ export class SenderProfileComponent implements OnInit, OnDestroy {
   selectTab(tab: ProfileTab): void {
     this.tab = tab;
     this.tabChosen = true;
+
+    // ✏️ ტაბის შეცვლისას ღია რედაქტირების ფორმა იხურება
+    // (ფორმა მაინც ნადგურდება, ამიტომ დაბრუნებისას ძველი "ღია" მდგომარეობა არ დარჩეს)
+    this.editingRequestId = null;
   }
 
   /** პირველი ჩატვირთვის შემდეგ ავტომატურად ვირჩევთ ყველაზე საჭირო ტაბს */
@@ -376,6 +394,15 @@ export class SenderProfileComponent implements OnInit, OnDestroy {
       next: (res: any) => {
         this.isLoadingRequests = false;
         this.userRequests = res.success && res.requests ? res.requests : [];
+
+        // თუ რედაქტირებადი განცხადება აღარ არის pending ან აღარ არსებობს — ფორმას ვხურავთ
+        if (this.editingRequestId) {
+          const editing = this.userRequests.find(r => r._id === this.editingRequestId);
+          if (!editing || !this.canEditRequest(editing)) {
+            this.editingRequestId = null;
+          }
+        }
+
         this.cdr.detectChanges();
       },
       error: (err) => {
@@ -477,6 +504,8 @@ export class SenderProfileComponent implements OnInit, OnDestroy {
         this.respondingOfferId = null;
         if (res.success) {
           this.loadPickupOffers();
+          // განცხადების სტატუსი შეიცვალა — სიას ვანახლებთ, რომ რედაქტირების ღილაკი გაქრეს
+          this.loadUserRequests();
           this.showToast(accept ? '✅ დათანხმდით — ნივთი მიწოდების პროცესშია' : 'მოთხოვნა უარყოფილია');
           if (accept) this.tab = 'active';
         } else {
@@ -507,6 +536,7 @@ export class SenderProfileComponent implements OnInit, OnDestroy {
         this.completingOfferId = null;
         if (res.success) {
           this.loadPickupOffers();
+          this.loadUserRequests();
           // ⭐ დადასტურების შემდეგ მაშინვე გამოდის მძღოლის შეფასების ფანჯარა
           this.openReview(offer);
         } else {
@@ -687,7 +717,7 @@ export class SenderProfileComponent implements OnInit, OnDestroy {
     return 'tel:+' + (digits.startsWith('995') ? digits : '995' + digits);
   }
 
-  formatDate(dateString: string): string {
+  formatDate(dateString: string | undefined): string {
     if (!dateString) return '—';
     return new Date(dateString).toLocaleDateString('ka-GE', {
       year: 'numeric', month: 'short', day: 'numeric'
@@ -889,8 +919,37 @@ export class SenderProfileComponent implements OnInit, OnDestroy {
     this.router.navigate(['/request', requestId]);
   }
 
+  // ============================================================
+  // ✏️ განცხადების რედაქტირება (ბარათი ფორმად გადაიქცევა)
+  // ============================================================
+  /** რედაქტირება შეიძლება მხოლოდ სანამ მძღოლი არ დათანხმებულა */
+  canEditRequest(request: ParcelRequest): boolean {
+    return !request.status || request.status === 'pending';
+  }
+
+  openEditRequest(request: ParcelRequest): void {
+    if (!request._id) return;
+    this.editingRequestId = request._id;
+    this.cdr.detectChanges();
+  }
+
+  closeEditRequest(): void {
+    this.editingRequestId = null;
+    this.cdr.detectChanges();
+  }
+
+  onRequestSaved(updated: any): void {
+    this.userRequests = this.userRequests.map(r =>
+      r._id === updated._id ? { ...r, ...updated } : r
+    );
+    this.editingRequestId = null;
+    this.showToast('✅ განცხადება განახლდა');
+    this.cdr.detectChanges();
+  }
+
+  /** 🐞 გასწორებულია: წაშლა მხოლოდ pending განცხადებაზე (მძღოლის პროფილის ანალოგიურად) */
   canDeleteRequest(request: ParcelRequest): boolean {
-    return true;
+    return !request.status || request.status === 'pending';
   }
 
   deleteRequest(requestId: string): void {

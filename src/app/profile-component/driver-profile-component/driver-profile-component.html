@@ -292,9 +292,12 @@
               <div class="stub-card__actions stub-card__actions--single">
                 <button *ngIf="offer.driverConfirmedComplete && !offer.senderConfirmedComplete" class="btn-accept"
                   (click)="confirmSenderComplete(offer)"
-                  [disabled]="confirmingSenderOfferId === offer._id">
+                  [disabled]="confirmingSenderOfferId === offer._id || !hasMyPhoto(offer, 'delivery')">
                   {{ confirmingSenderOfferId === offer._id ? 'ინახება…' : '✅ ნივთი მივიღე' }}
                 </button>
+                <p class="hint" *ngIf="offer.driverConfirmedComplete && !offer.senderConfirmedComplete && !hasMyPhoto(offer, 'delivery')">
+                  📷 დადასტურებამდე ატვირთე ჩაბარების ფოტო
+                </p>
                 <p class="hint hint--wait" *ngIf="!offer.driverConfirmedComplete">
                   ⏳ მძღოლი ჯერ არ დაუსრულებია მიწოდებას
                 </p>
@@ -316,51 +319,71 @@
         </div>
 
         <div class="stub-grid" *ngIf="!isLoadingTrips && driverTrips.length > 0">
-          <article class="stub-card" *ngFor="let trip of driverTrips; let i = index" [style.animation-delay.ms]="i * 60">
+          <article class="stub-card" *ngFor="let trip of driverTrips; let i = index"
+            [class.stub-card--editing]="editingTripId === trip._id"
+            [style.animation-delay.ms]="i * 60">
 
-            <div class="stub-card__media">
-              <img *ngIf="trip.images && trip.images.length > 0" [src]="trip.images[0]"
-                [alt]="trip.from + ' → ' + trip.to" loading="lazy" />
-              <div class="stub-card__media-placeholder" *ngIf="!trip.images || trip.images.length === 0">🚗</div>
-              <span class="stub-card__media-count" *ngIf="trip.images && trip.images.length > 1">+{{ trip.images.length - 1 }}</span>
-            </div>
+            <!-- 👁️ ჩვეულებრივი ბარათი -->
+            <ng-container *ngIf="editingTripId !== trip._id; else editTripBlock">
 
-            <ng-container *ngTemplateOutlet="routeTpl; context: { from: trip.from, to: trip.to }"></ng-container>
+              <div class="stub-card__media">
+                <img *ngIf="trip.images && trip.images.length > 0" [src]="trip.images[0]"
+                  [alt]="trip.from + ' → ' + trip.to" loading="lazy" />
+                <div class="stub-card__media-placeholder" *ngIf="!trip.images || trip.images.length === 0">🚗</div>
+                <span class="stub-card__media-count" *ngIf="trip.images && trip.images.length > 1">+{{ trip.images.length - 1 }}</span>
+              </div>
 
-            <div class="stub-card__body">
-              <div class="stub-card__info">
-                <div class="info-cell">
-                  <div class="info-cell__label">გამგზავრება</div>
-                  <div class="info-cell__value">{{ formatDateTime(trip.departureDate) }}</div>
+              <ng-container *ngTemplateOutlet="routeTpl; context: { from: trip.from, to: trip.to }"></ng-container>
+
+              <div class="stub-card__body">
+                <div class="stub-card__info">
+                  <div class="info-cell">
+                    <div class="info-cell__label">გამგზავრება</div>
+                    <div class="info-cell__value">{{ formatDateTime(trip.departureDate) }}</div>
+                  </div>
+                  <div class="info-cell">
+                    <div class="info-cell__label">თავისუფალი</div>
+                    <div class="info-cell__value">{{ trip.availableSpace }} კგ</div>
+                  </div>
+                  <div class="info-cell">
+                    <div class="info-cell__label">ფასი</div>
+                    <div class="info-cell__value">{{ trip.pricePerKg }} ₾/კგ</div>
+                  </div>
                 </div>
-                <div class="info-cell">
-                  <div class="info-cell__label">თავისუფალი</div>
-                  <div class="info-cell__value">{{ trip.availableSpace }} კგ</div>
+
+                <div *ngIf="trip.acceptedShippings && trip.acceptedShippings.length > 0" class="stub-card__earnings">
+                  <span>✓ მიღებული {{ trip.acceptedShippings.length }} შეკვეთა</span>
+                  <span class="stub-card__earnings-value">{{ getTripEarnings(trip) }}</span>
                 </div>
-                <div class="info-cell">
-                  <div class="info-cell__label">ფასი</div>
-                  <div class="info-cell__value">{{ trip.pricePerKg }} ₾/კგ</div>
+
+                <p class="quote" *ngIf="trip.comments">“{{ trip.comments }}”</p>
+              </div>
+
+              <div class="stub-card__tear" aria-hidden="true"></div>
+
+              <div class="stub-card__footer">
+                <div class="stub-card__id">№ {{ trip._id.slice(0, 8) }}</div>
+                <div class="stub-card__footer-actions">
+                  <!-- ✏️ მგზავრობის რედაქტირება -->
+                  <button *ngIf="canEditTrip(trip)" class="btn-details" (click)="openEditTrip(trip)">✏️ რედაქტირება</button>
+                  <button *ngIf="canDeleteTrip(trip)" class="btn-delete" (click)="deleteTrip(trip._id)"
+                    [disabled]="deletingTripId === trip._id">
+                    {{ deletingTripId === trip._id ? 'იშლება…' : '🗑️' }}
+                  </button>
+                  <button class="btn-details" (click)="viewTripDetails(trip._id)">დეტალები →</button>
                 </div>
               </div>
 
-              <div *ngIf="trip.acceptedShippings && trip.acceptedShippings.length > 0" class="stub-card__earnings">
-                <span>✓ მიღებული {{ trip.acceptedShippings.length }} შეკვეთა</span>
-                <span class="stub-card__earnings-value">{{ getTripEarnings(trip) }}</span>
-              </div>
-            </div>
+            </ng-container>
 
-            <div class="stub-card__tear" aria-hidden="true"></div>
-
-            <div class="stub-card__footer">
-              <div class="stub-card__id">№ {{ trip._id.slice(0, 8) }}</div>
-              <div class="stub-card__footer-actions">
-                <button *ngIf="canDeleteTrip(trip)" class="btn-delete" (click)="deleteTrip(trip._id)"
-                  [disabled]="deletingTripId === trip._id">
-                  {{ deletingTripId === trip._id ? 'იშლება…' : '🗑️' }}
-                </button>
-                <button class="btn-details" (click)="viewTripDetails(trip._id)">დეტალები →</button>
-              </div>
-            </div>
+            <!-- ✏️ რედაქტირების ფორმა (იმავე ბარათში) -->
+            <ng-template #editTripBlock>
+              <app-edit-trip-form
+                [trip]="trip"
+                (saved)="onTripSaved($event)"
+                (cancelled)="closeEditTrip()">
+              </app-edit-trip-form>
+            </ng-template>
           </article>
         </div>
       </section>
@@ -382,61 +405,77 @@
           <h2 class="sub-title">📋 ჩემი განცხადებები <span class="sub-title__count">{{ mySentRequests.length }}</span></h2>
           <div class="stub-grid">
             <article class="stub-card stub-card--sent" *ngFor="let p of mySentRequests; let i = index"
+              [class.stub-card--editing]="editingParcelId === p._id"
               [style.animation-delay.ms]="i * 60">
 
-              <div class="stub-card__media">
-                <img *ngIf="p.images && p.images.length > 0" [src]="p.images[0]"
-                  [alt]="p.from + ' → ' + p.to" loading="lazy" />
-                <div class="stub-card__media-placeholder" *ngIf="!p.images || p.images.length === 0">📦</div>
-                <span class="media-badge" [ngClass]="'media-badge--' + parcelStatusKey(p.status)">
-                  {{ parcelStatusLabel(p.status) }}
-                </span>
-                <span class="stub-card__media-count" *ngIf="p.images && p.images.length > 1">+{{ p.images.length - 1 }}</span>
-              </div>
+              <!-- 👁️ ჩვეულებრივი ბარათი -->
+              <ng-container *ngIf="editingParcelId !== p._id; else editBlock">
 
-              <ng-container *ngTemplateOutlet="routeTpl; context: { from: p.from, to: p.to }"></ng-container>
+                <div class="stub-card__media">
+                  <img *ngIf="p.images && p.images.length > 0" [src]="p.images[0]"
+                    [alt]="p.from + ' → ' + p.to" loading="lazy" />
+                  <div class="stub-card__media-placeholder" *ngIf="!p.images || p.images.length === 0">📦</div>
+                  <span class="media-badge" [ngClass]="'media-badge--' + parcelStatusKey(p.status)">
+                    {{ parcelStatusLabel(p.status) }}
+                  </span>
+                  <span class="stub-card__media-count" *ngIf="p.images && p.images.length > 1">+{{ p.images.length - 1 }}</span>
+                </div>
 
-              <div class="stub-card__body">
-                <div class="stub-card__info">
-                  <div class="info-cell">
-                    <div class="info-cell__label">📅 თარიღი</div>
-                    <div class="info-cell__value">{{ formatDate(p.shipDate) }}</div>
+                <ng-container *ngTemplateOutlet="routeTpl; context: { from: p.from, to: p.to }"></ng-container>
+
+                <div class="stub-card__body">
+                  <div class="stub-card__info">
+                    <div class="info-cell">
+                      <div class="info-cell__label">📅 თარიღი</div>
+                      <div class="info-cell__value">{{ formatDate(p.shipDate || p.createdAt) }}</div>
+                    </div>
+                    <div class="info-cell">
+                      <div class="info-cell__label">⚖️ წონა</div>
+                      <div class="info-cell__value">{{ p.weight }} კგ</div>
+                    </div>
+                    <div class="info-cell">
+                      <div class="info-cell__label">💰 ღირებულება</div>
+                      <div class="info-cell__value">{{ p.value }} ₾</div>
+                    </div>
                   </div>
-                  <div class="info-cell">
-                    <div class="info-cell__label">⚖️ წონა</div>
-                    <div class="info-cell__value">{{ p.weight }} კგ</div>
+
+                  <!-- სტატუსის ხაზი -->
+                  <div class="progress" aria-hidden="true">
+                    <div class="progress__item" *ngFor="let s of parcelSteps; let idx = index"
+                      [class.is-reached]="parcelStep(p.status) >= idx + 1"
+                      [class.is-current]="parcelStep(p.status) === idx + 1">
+                      <span class="progress__dot"></span>
+                      <span class="progress__label">{{ s }}</span>
+                    </div>
                   </div>
-                  <div class="info-cell">
-                    <div class="info-cell__label">💰 ღირებულება</div>
-                    <div class="info-cell__value">{{ p.value }} ₾</div>
+
+                  <p class="quote" *ngIf="p.description">“{{ p.description }}”</p>
+                </div>
+
+                <div class="stub-card__tear" aria-hidden="true"></div>
+
+                <div class="stub-card__footer">
+                  <div class="stub-card__id">{{ p._id ? '№ ' + p._id.slice(0, 8) : '' }}</div>
+                  <div class="stub-card__footer-actions">
+                    <button *ngIf="canEditParcel(p)" class="btn-details" (click)="openEditParcel(p)">✏️ რედაქტირება</button>
+                    <button *ngIf="canDeleteParcel(p)" class="btn-delete" (click)="deleteParcel(p)"
+                      [disabled]="deletingParcelId === p._id">
+                      {{ deletingParcelId === p._id ? 'იშლება…' : '🗑️' }}
+                    </button>
+                    <button class="btn-details" *ngIf="p._id" (click)="viewParcelDetails(p._id)">დეტალები →</button>
                   </div>
                 </div>
 
-                <!-- სტატუსის ხაზი -->
-                <div class="progress" aria-hidden="true">
-                  <div class="progress__item" *ngFor="let s of parcelSteps; let idx = index"
-                    [class.is-reached]="parcelStep(p.status) >= idx + 1"
-                    [class.is-current]="parcelStep(p.status) === idx + 1">
-                    <span class="progress__dot"></span>
-                    <span class="progress__label">{{ s }}</span>
-                  </div>
-                </div>
+              </ng-container>
 
-                <p class="quote" *ngIf="p.description">“{{ p.description }}”</p>
-              </div>
-
-              <div class="stub-card__tear" aria-hidden="true"></div>
-
-              <div class="stub-card__footer">
-                <div class="stub-card__id">{{ p._id ? '№ ' + p._id.slice(0, 8) : '' }}</div>
-                <div class="stub-card__footer-actions">
-                  <button *ngIf="canDeleteParcel(p)" class="btn-delete" (click)="deleteParcel(p)"
-                    [disabled]="deletingParcelId === p._id">
-                    {{ deletingParcelId === p._id ? 'იშლება…' : '🗑️' }}
-                  </button>
-                  <button class="btn-details" *ngIf="p._id" (click)="viewParcelDetails(p._id)">დეტალები →</button>
-                </div>
-              </div>
+              <!-- ✏️ რედაქტირების ფორმა (იმავე ბარათში) -->
+              <ng-template #editBlock>
+                <app-edit-parcel-form
+                  [parcel]="p"
+                  (saved)="onParcelSaved($event)"
+                  (cancelled)="closeEditParcel()">
+                </app-edit-parcel-form>
+              </ng-template>
             </article>
           </div>
         </ng-container>
