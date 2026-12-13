@@ -273,4 +273,8 @@ export class AllListingsComponent implements OnInit {
   goBack(): void {
   window.history.back();
 }
+  readonly newYear = (() => {
+    const d = new Date();
+    return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 10);
+  })();
 }

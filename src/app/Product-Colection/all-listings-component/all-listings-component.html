@@ -1,11 +1,19 @@
-<div class="listings-page">
-   <button class="back-btn" (click)="goBack()">
+<div class="listings-page" [class.newyear]="newYear">
+  <button class="back-btn" type="button" (click)="goBack()">
     უკან
-   </button>
-  <div class="page-head">
+  </button>
+
+  <header class="page-head">
+    <ng-container *ngIf="newYear">
+      <span class="snow snow--a" aria-hidden="true"></span>
+      <span class="snow snow--b" aria-hidden="true"></span>
+      <span class="lights" aria-hidden="true"></span>
+    </ng-container>
+
+    <span class="eyebrow" *ngIf="newYear">🎄 გილოცავთ ახალ წელს!</span>
     <h1>ყველა განცხადება</h1>
-    <p class="subtitle">გზავნილები და მგზავრობები ერთად — იპოვე შენთვის შესაფერისი მარშრუტი</p>
-  </div>
+    <p class="subtitle">გზავნილები და მგზავრობები ერთად. იპოვე შენთვის შესაფერისი მარშრუტი</p>
+  </header>
 
   <div class="tabs">
     <button type="button" class="tab" [class.active]="activeTab === 'all'" (click)="setTab('all')">
@@ -133,7 +141,7 @@
       განცხადებები ვერ მოიძებნა
     </ng-container>
     <ng-template #noMatch>
-      <p>ამ ფილტრებით განცხადება ვერ მოიძებნა — სცადე პარამეტრების შეცვლა</p>
+      <p>ამ ფილტრებით განცხადება ვერ მოიძებნა. სცადე პარამეტრების შეცვლა</p>
       <button type="button" class="reset-btn inline" (click)="resetFilters()">გასუფთავება</button>
     </ng-template>
   </div>
@@ -146,16 +154,33 @@
     </div>
 
     <div class="listings-grid">
-      <div *ngFor="let req of filteredRequests" class="listing-card">
-        <div class="route">{{ req.from }} → {{ req.to }}</div>
-        <div class="details">
-          <span>წონა: {{ req.weight }} კგ</span>
-          <span>ღირებულება: {{ formatPrice(req.value) }}</span>
-          <span>თარიღი: {{ formatDate(req.shipDate) }}</span>
+      <article *ngFor="let req of filteredRequests" class="listing-card listing-card--request">
+        <div class="card-top">
+          <span class="type-chip">📦 გზავნილი</span>
+          <span class="card-date">{{ formatDate(req.shipDate) }}</span>
         </div>
+
+        <div class="route">
+          <span class="city">{{ req.from }}</span>
+          <span class="route-line" aria-hidden="true"></span>
+          <span class="city">{{ req.to }}</span>
+        </div>
+
+        <div class="stats">
+          <div class="stat">
+            <small>წონა</small>
+            <b>{{ req.weight }} კგ</b>
+          </div>
+          <div class="stat">
+            <small>ღირებულება</small>
+            <b>{{ formatPrice(req.value) }}</b>
+          </div>
+        </div>
+
         <p class="description" *ngIf="req.description">{{ req.description }}</p>
+
         <a [routerLink]="['/request', req._id]" class="btn-details">დეტალურად</a>
-      </div>
+      </article>
     </div>
   </section>
 
@@ -167,16 +192,33 @@
     </div>
 
     <div class="listings-grid">
-      <div *ngFor="let trip of filteredTrips" class="listing-card">
-        <div class="route">{{ trip.from }} → {{ trip.to }}</div>
-        <div class="details">
-          <span>თარიღი: {{ formatDate(trip.departureDate) }}</span>
-          <span *ngIf="trip.pricePerKg">ფასი: {{ formatPrice(trip.pricePerKg) }}/კგ</span>
-          <span *ngIf="trip.availableSpace">ადგილი: {{ trip.availableSpace }} კგ</span>
+      <article *ngFor="let trip of filteredTrips" class="listing-card listing-card--trip">
+        <div class="card-top">
+          <span class="type-chip">🚗 მგზავრობა</span>
+          <span class="card-date">{{ formatDate(trip.departureDate) }}</span>
         </div>
+
+        <div class="route">
+          <span class="city">{{ trip.from }}</span>
+          <span class="route-line" aria-hidden="true"></span>
+          <span class="city">{{ trip.to }}</span>
+        </div>
+
+        <div class="stats" *ngIf="trip.pricePerKg || trip.availableSpace">
+          <div class="stat" *ngIf="trip.pricePerKg">
+            <small>ფასი</small>
+            <b>{{ formatPrice(trip.pricePerKg) }}/კგ</b>
+          </div>
+          <div class="stat" *ngIf="trip.availableSpace">
+            <small>თავისუფალი ადგილი</small>
+            <b>{{ trip.availableSpace }} კგ</b>
+          </div>
+        </div>
+
         <p class="description" *ngIf="trip.comments">{{ trip.comments }}</p>
+
         <a [routerLink]="['/trip', trip._id]" class="btn-details">დეტალურად</a>
-      </div>
+      </article>
     </div>
   </section>
 
