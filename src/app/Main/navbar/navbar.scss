@@ -1,4 +1,3 @@
-
 :host {
   --navy: #14246b;
   --navy-deep: #0d1a54;
@@ -151,37 +150,32 @@
   &__mark {
     display: block;
     flex: none;
-    height: 40px;
-    aspect-ratio: 142 / 72;
+    height: 46px;
+    aspect-ratio: 795 / 427;
     padding: 0;
     background: none;
     border-radius: 0;
     box-shadow: none;
-    filter: drop-shadow(0 4px 8px rgba(255, 106, 0, 0.28));
+    filter: drop-shadow(0 4px 8px rgba(255, 106, 0, 0.22));
     transition: transform 0.2s ease, filter 0.2s ease;
 
-    svg {
+    picture {
       display: block;
       width: 100%;
       height: 100%;
+    }
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
     }
   }
 
   &:hover &__mark {
     transform: scale(1.06);
-    filter: drop-shadow(0 6px 12px rgba(255, 106, 0, 0.4));
-  }
-
-  &__text {
-    flex: none;
-    font-size: 1.35rem;
-    font-weight: 800;
-    white-space: nowrap;
-    color: var(--navy);
-
-    span {
-      color: var(--orange);
-    }
+    filter: drop-shadow(0 6px 12px rgba(255, 106, 0, 0.35));
   }
 }
 
@@ -829,10 +823,6 @@
     left: 8px;
     right: 8px;
   }
-
-  .brand__text {
-    font-size: 1.2rem;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -878,11 +868,7 @@
   .brand {
     &__mark {
       width: auto;
-      height: 52px;
-    }
-
-    &__text {
-      font-size: 1.55rem;
+      height: 58px;
     }
 
     &::after {
@@ -1031,11 +1017,7 @@
 
     &__mark {
       width: auto;
-      height: 44px;
-    }
-
-    &__text {
-      font-size: 1.35rem;
+      height: 50px;
     }
 
     &::after {
@@ -1117,8 +1099,8 @@
     gap: 6px;
   }
 
-  .brand__text {
-    font-size: 1.25rem;
+  .brand__mark {
+    height: 46px;
   }
 
   .nav-links a {
@@ -1152,15 +1134,16 @@
   position: relative;
 }
 
+// ქუდი ყუთის კუთხეზე (ლოგოს ზედა მარცხენა ნაწილი)
 .brand__mark .santa-hat {
   position: absolute;
-  top: -45%;
-  left: 46%;
-  width: 34%;
+  top: -28%;
+  left: 3%;
+  width: 20%;
   height: auto;
   aspect-ratio: 40 / 34;
   overflow: visible;
-  transform: rotate(-10deg);
+  transform: rotate(-14deg);
   transform-origin: bottom center;
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
   pointer-events: none;
@@ -1359,7 +1342,7 @@
 }
 
 .brand__mark {
-  filter: drop-shadow(0 4px 9px rgba(255, 106, 0, 0.22));
+  filter: drop-shadow(0 4px 9px rgba(255, 106, 0, 0.18));
 }
 
 .brand__mark .santa-hat {
@@ -1367,8 +1350,8 @@
 }
 
 @keyframes santa-hat-wave {
-  0%, 100% { transform: rotate(-10deg); }
-  50% { transform: rotate(-5deg) translateY(-1px); }
+  0%, 100% { transform: rotate(-14deg); }
+  50% { transform: rotate(-8deg) translateY(-1px); }
 }
 
 .nav-links a.active {
@@ -1425,7 +1408,7 @@
   }
 
   .brand__mark .santa-hat {
-    width: 32%;
+    width: 22%;
   }
 }
 
