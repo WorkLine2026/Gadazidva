@@ -2,7 +2,6 @@
   გადასვლა მთავარ კონტენტზე
 </a>
 
-<!-- ============ შეტყობინებების ბლოკი (ერთი შაბლონი — დესკტოპიც და მობილურიც) ============ -->
 <ng-template #notifBlock let-mobile="mobile">
   <div class="notification-wrapper">
     <button
@@ -93,6 +92,18 @@
   <div class="navbar__glow navbar__glow--orange" aria-hidden="true"></div>
   <div class="navbar__glow navbar__glow--blue" aria-hidden="true"></div>
 
+  <!-- საახალწლო გირლანდა -->
+  <div class="navbar__lights" *ngIf="newYear" aria-hidden="true">
+    <span
+      class="bulb"
+      *ngFor="let b of bulbs; let i = index"
+      [style.--c]="b.color"
+      [style.--i]="i"
+      [style.--d]="b.delay">
+      <span class="bulb__glass"></span>
+    </span>
+  </div>
+
   <div class="navbar__inner">
     <!-- LOGO -->
     <a class="brand" routerLink="/" (click)="closeMenu()" aria-label="Ggzavna.ge — მთავარი გვერდი">
@@ -109,25 +120,28 @@
             </linearGradient>
           </defs>
 
-          <!-- ფრთები -->
           <path d="M1 14 52 10l6 1.4v9.2L12 22Z" fill="url(#brandWing)"/>
           <path d="M16 28.6 58.6 25.4v9.2L27 36Z" fill="url(#brandWing)"/>
           <path d="M32.6 42 59 39l3 8-23 1.6Z" fill="url(#brandWing)"/>
 
-          <!-- ყუთი -->
           <path d="M69 11 90 1.4 112 11 90.6 22Z" fill="#FF9A3D"/>
           <path d="M67 14.5 89 23.6v22.4l-6 1.8-15.6-12.4Z" fill="#FF6A00"/>
           <path d="M92.4 23.6 114 14.8v23L93 46Z" fill="#E55A00"/>
 
-          <!-- გზა -->
           <path d="M37 57C55 70 95 76 118 60 134 49 140 32 121 18l-2 1c10 11 8 23-7 33C92 59 62 56 37 57Z" fill="url(#brandRoad)"/>
           <path d="M50 62C70 67 100 66 117 54 128 45 129 32 121 22" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="5 4.5"/>
+        </svg>
+
+        <svg *ngIf="newYear" class="santa-hat" viewBox="0 0 40 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M5 27C7 13 15 4 27 5c5 .5 7 4 6 8-2 6-2 10 0 14Z" fill="#E8312F"/>
+          <path d="M9 25C11 15 17 8 25 7c-5 4-8 10-9 18Z" fill="#FF5A52" opacity=".55"/>
+          <rect x="2" y="24" width="35" height="9" rx="4.5" fill="#fff"/>
+          <circle cx="32" cy="7" r="4.5" fill="#fff"/>
         </svg>
       </span>
       <span class="brand__text">Ggzavna<span>.ge</span></span>
     </a>
 
-    <!-- HAMBURGER -->
     <button
       #menuToggle
       type="button"
@@ -140,7 +154,6 @@
       <span></span><span></span><span></span>
     </button>
 
-    <!-- MENU -->
     <div class="nav-menu" id="site-menu" [class.nav-menu--open]="isMenuOpen">
       <ul class="nav-links">
         <li *ngFor="let link of links">
@@ -155,7 +168,6 @@
         </li>
       </ul>
 
-      <!-- MOBILE ACTIONS -->
       <div class="mobile-actions">
         <button type="button" class="mobile-action mobile-action--listings" (click)="go('/listing')">
           <span>განცხადებები</span>
@@ -190,7 +202,6 @@
       </div>
     </div>
 
-    <!-- DESKTOP ACTIONS -->
     <div class="desktop-actions">
       <button type="button" class="desktop-listings" (click)="go('/listing')">
         <span class="desktop-listings__dot" aria-hidden="true"></span>
@@ -220,7 +231,6 @@
     </div>
   </div>
 
-  <!-- ANIMATED ROAD (დეკორატიულია) -->
   <div class="road" aria-hidden="true">
     <div class="road__line"></div>
     <div class="road__car">

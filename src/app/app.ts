@@ -9,6 +9,7 @@ import { FooterComponent } from "./Main/footer/footer";
 import { ToastNotificationsComponent } from './chat/toast-notifications-component/toast-notifications-component';
 import { PullToRefreshDirective } from './android-components/directives/pull-to-refresh.directive';
 import { Pushnofication } from './chat/pushnofication/pushnofication';
+import { SnowComponent } from './Main/snow-component/snow-component';
 
 // Meta Pixel (იტვირთება index.html-იდან)
 declare const fbq: any;
@@ -23,12 +24,15 @@ declare const fbq: any;
     BottomNavbarComponent,
     ToastNotificationsComponent,
     PullToRefreshDirective,
-    Pushnofication
+    Pushnofication,
+    SnowComponent
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })
 export class App implements OnInit {
+
+
   protected readonly title = signal('gadazidva');
 
   protected readonly isNativeApp = Capacitor.isNativePlatform();
@@ -61,4 +65,9 @@ export class App implements OnInit {
         }
       });
   }
+
+  protected readonly showSnow = (() => {
+  const d = new Date();
+  return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 10);
+})();
 }

@@ -10,6 +10,7 @@ import {
   Inject,
   PLATFORM_ID
 } from '@angular/core';
+
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -25,8 +26,7 @@ import {
 } from '../../services/Socketnotification.service';
 
 /**
- * ⚠️ უნდა ემთხვეოდეს navbar.scss-ის `@media (max-width: 960px)`-ს.
- * ადრე CSS = 960, TS = 900 იყო და 901–960px-ზე მენიუ არასწორად იქცეოდა.
+ * უნდა ემთხვეოდეს navbar.scss-ის @media (max-width: 960px)-ს.
  */
 const MOBILE_BREAKPOINT = 960;
 
@@ -51,7 +51,8 @@ interface NavAction {
   encapsulation: ViewEncapsulation.ShadowDom
 })
 export class NavbarComponent implements OnInit, OnDestroy {
-  @ViewChild('menuToggle') private menuToggle?: ElementRef<HTMLButtonElement>;
+  @ViewChild('menuToggle')
+  private menuToggle?: ElementRef<HTMLButtonElement>;
 
   readonly links: NavLink[] = [
     { label: 'მთავარი', path: '/', exact: true },
@@ -59,6 +60,29 @@ export class NavbarComponent implements OnInit, OnDestroy {
     { label: 'წესები', path: '/rules' },
     { label: 'კონტაქტი', path: '/support' }
   ];
+
+  // საახალწლო დეკორი: 1 დეკემბრიდან 10 იანვრამდე
+  readonly newYear = (() => {
+    const d = new Date();
+
+    return (
+      d.getMonth() === 11 ||
+      (d.getMonth() === 0 && d.getDate() <= 10)
+    );
+  })();
+
+  // გირლანდის ნათურები
+  readonly bulbs = Array.from({ length: 28 }, (_, i) => ({
+    color: [
+      '#ff3b4e',
+      '#ffc23d',
+      '#34e08a',
+      '#3d9bff',
+      '#ff6ad5'
+    ][i % 5],
+
+    delay: `${((i * 0.37) % 1.8).toFixed(2)}s`
+  }));
 
   isMenuOpen = false;
   isLoggedIn = false;
@@ -90,18 +114,23 @@ export class NavbarComponent implements OnInit, OnDestroy {
         this.isLoggedIn = status;
         this.cdr.detectChanges();
       }),
+
       this.smsService.currentUser$.subscribe((user) => {
         this.currentUser = user;
         this.cdr.detectChanges();
       }),
+
       this.notificationService.getNotifications().subscribe((list) => {
         this.notifications = list;
         this.cdr.detectChanges();
       }),
-      this.notificationService.getNotificationsUnreadCount().subscribe((count) => {
-        this.unreadCount = count;
-        this.cdr.detectChanges();
-      })
+
+      this.notificationService
+        .getNotificationsUnreadCount()
+        .subscribe((count) => {
+          this.unreadCount = count;
+          this.cdr.detectChanges();
+        })
     );
   }
 
@@ -113,21 +142,37 @@ export class NavbarComponent implements OnInit, OnDestroy {
   // ================= ROLE-BASED ACTIONS =================
 
   /**
-   * გამგზავნს → "ამანათის გაგზავნა".
-   * მძღოლს → "მგზავრობის დამატება" (მთავარი) + "ამანათის გაგზავნა" (მეორეხარისხოვანი).
-   * თუ როლი ჯერ უცნობია, ორივეს ვაჩვენებთ.
+   * გამგზავნს — ამანათის გაგზავნა.
+   * მძღოლს — მგზავრობის დამატება და ამანათის გაგზავნა.
    */
   get actions(): NavAction[] {
-    const send: NavAction = { label: 'ამანათის გაგზავნა', path: '/send', kind: 'primary' };
-    const trip: NavAction = { label: 'მგზავრობის დამატება', path: '/pickup', kind: 'primary' };
+    const send: NavAction = {
+      label: 'ამანათის გაგზავნა',
+      path: '/send',
+      kind: 'primary'
+    };
+
+    const trip: NavAction = {
+      label: 'მგზავრობის დამატება',
+      path: '/pickup',
+      kind: 'primary'
+    };
 
     switch (this.currentUser?.role) {
       case 'driver':
-        return [trip, { ...send, kind: 'secondary' }];
+        return [
+          trip,
+          { ...send, kind: 'secondary' }
+        ];
+
       case 'sender':
         return [send];
+
       default:
-        return [send, { ...trip, kind: 'secondary' }];
+        return [
+          send,
+          { ...trip, kind: 'secondary' }
+        ];
     }
   }
 
@@ -135,8 +180,13 @@ export class NavbarComponent implements OnInit, OnDestroy {
     if (!this.currentUser) {
       return '';
     }
-    const first = this.currentUser.firstName?.charAt(0) ?? '';
-    const last = this.currentUser.lastName?.charAt(0) ?? '';
+
+    const first =
+      this.currentUser.firstName?.charAt(0) ?? '';
+
+    const last =
+      this.currentUser.lastName?.charAt(0) ?? '';
+
     return `${first}${last}`.toUpperCase();
   }
 
@@ -144,16 +194,23 @@ export class NavbarComponent implements OnInit, OnDestroy {
 
   toggleMenu(event?: Event): void {
     event?.stopPropagation();
-    this.isMenuOpen ? this.closeMenu() : this.openMenu();
+
+    this.isMenuOpen
+      ? this.closeMenu()
+      : this.openMenu();
   }
 
   private openMenu(): void {
     this.isMenuOpen = true;
     this.isNotifOpen = false;
 
-    if (this.isBrowser && window.innerWidth <= MOBILE_BREAKPOINT) {
+    if (
+      this.isBrowser &&
+      window.innerWidth <= MOBILE_BREAKPOINT
+    ) {
       document.body.style.overflow = 'hidden';
     }
+
     this.cdr.detectChanges();
   }
 
@@ -169,7 +226,8 @@ export class NavbarComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** ერთი ადგილი ყველა ნავიგაციისთვის (ადრე 10 ცალკე მეთოდი იყო). */
+  // ================= NAVIGATION =================
+
   go(path: string): void {
     this.closeMenu();
     this.closeNotifications();
@@ -181,30 +239,40 @@ export class NavbarComponent implements OnInit, OnDestroy {
   }
 
   private get profilePath(): string {
-    return this.currentUser?.role === 'driver' ? '/driverProfile' : '/senderProfile';
+    return this.currentUser?.role === 'driver'
+      ? '/driverProfile'
+      : '/senderProfile';
   }
 
-  /** Skip-link: Shadow DOM-იდან href="#..." base-href-თან კონფლიქტობს, ამიტომ ხელით ვაფოკუსებთ. */
   skipToContent(event: Event): void {
     event.preventDefault();
+
     if (!this.isBrowser) {
       return;
     }
+
     const main = document.getElementById('main-content');
+
     main?.focus();
-    main?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    main?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start'
+    });
   }
 
   // ================= NOTIFICATIONS =================
 
   toggleNotifications(event: Event): void {
     event.stopPropagation();
+
     this.isNotifOpen = !this.isNotifOpen;
 
     if (this.isNotifOpen) {
-      // badge ქრება, სია რჩება
-      this.notificationService.resetNotificationsUnreadCount();
+      this.notificationService
+        .resetNotificationsUnreadCount();
     }
+
     this.cdr.detectChanges();
   }
 
@@ -212,15 +280,11 @@ export class NavbarComponent implements OnInit, OnDestroy {
     if (!this.isNotifOpen) {
       return;
     }
+
     this.isNotifOpen = false;
     this.cdr.detectChanges();
   }
 
-  /**
-   * ყველა ტიპი (მათ შორის 'message') პროფილში გადაიყვანს.
-   * ადრე 'message'-ზე არაფერი ხდებოდა და მომხმარებელი ჩიხში რჩებოდა.
-   * თუ ჩატის ცალკე route გაქვს, აქ ჩასვი.
-   */
   onNotificationClick(item: NotificationData): void {
     this.go(this.profilePath);
   }
@@ -230,30 +294,38 @@ export class NavbarComponent implements OnInit, OnDestroy {
     this.closeNotifications();
   }
 
-  /** წაუკითხავია, თუ `read`/`isRead` არ არის true. */
   isUnread(item: NotificationData): boolean {
     const n = item as any;
+
     return n.read !== true && n.isRead !== true;
   }
+
+  // ================= NOTIFICATION ICONS =================
 
   iconFor(type: NotificationData['type']): string {
     switch (type) {
       case 'pickup_offer':
       case 'trip_pickup_request':
         return 'box';
+
       case 'pickup_offer_accepted':
       case 'trip_pickup_request_accepted':
       case 'pickup_offer_sender_confirmed':
         return 'check';
+
       case 'pickup_offer_rejected':
       case 'trip_pickup_request_rejected':
         return 'x';
+
       case 'pickup_offer_driver_completed':
         return 'flag';
+
       case 'trip':
         return 'truck';
+
       case 'message':
         return 'chat';
+
       default:
         return 'bell';
     }
@@ -266,36 +338,57 @@ export class NavbarComponent implements OnInit, OnDestroy {
       case 'pickup_offer':
       case 'trip_pickup_request':
         return 'orange';
+
       case 'pickup_offer_accepted':
       case 'trip_pickup_request_accepted':
       case 'pickup_offer_sender_confirmed':
         return 'teal';
+
       case 'pickup_offer_rejected':
       case 'trip_pickup_request_rejected':
         return 'red';
+
       case 'message':
         return 'blue';
+
       case 'trip':
         return 'green';
+
       default:
         return 'navy';
     }
   }
 
+  // ================= TIME =================
+
   timeAgo(item: NotificationData): string {
-    const raw = (item as any).createdAt || (item as any).timestamp;
+    const raw =
+      (item as any).createdAt ||
+      (item as any).timestamp;
+
     if (!raw) {
       return '';
     }
 
-    const diffSec = Math.floor((Date.now() - new Date(raw).getTime()) / 1000);
-    if (diffSec < 60) return 'ახლახან';
+    const diffSec = Math.floor(
+      (Date.now() - new Date(raw).getTime()) / 1000
+    );
+
+    if (diffSec < 60) {
+      return 'ახლახან';
+    }
 
     const diffMin = Math.floor(diffSec / 60);
-    if (diffMin < 60) return `${diffMin} წუთის წინ`;
+
+    if (diffMin < 60) {
+      return `${diffMin} წუთის წინ`;
+    }
 
     const diffHour = Math.floor(diffMin / 60);
-    if (diffHour < 24) return `${diffHour} საათის წინ`;
+
+    if (diffHour < 24) {
+      return `${diffHour} საათის წინ`;
+    }
 
     return `${Math.floor(diffHour / 24)} დღის წინ`;
   }
@@ -309,10 +402,10 @@ export class NavbarComponent implements OnInit, OnDestroy {
   @HostListener('document:keydown.escape')
   onEscapeKey(): void {
     const wasOpen = this.isMenuOpen;
+
     this.closeMenu();
     this.closeNotifications();
 
-    // ფოკუსი ჰამბურგერზე ბრუნდება — კლავიატურის მომხმარებელი არ იკარგება
     if (wasOpen) {
       this.menuToggle?.nativeElement.focus();
     }
@@ -320,15 +413,19 @@ export class NavbarComponent implements OnInit, OnDestroy {
 
   @HostListener('window:resize')
   onWindowResize(): void {
-    if (this.isBrowser && window.innerWidth > MOBILE_BREAKPOINT && this.isMenuOpen) {
+    if (
+      this.isBrowser &&
+      window.innerWidth > MOBILE_BREAKPOINT &&
+      this.isMenuOpen
+    ) {
       this.closeMenu();
     }
   }
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
-    // composedPath() Shadow DOM-ში საიმედოა (event.target retarget-დება)
     const path = event.composedPath?.() ?? [];
+
     if (!path.includes(this.elementRef.nativeElement)) {
       this.closeMenu();
       this.closeNotifications();

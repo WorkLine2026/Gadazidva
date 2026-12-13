@@ -1,7 +1,3 @@
-// =====================================================
-// ნავბარი — ნარინჯისფერი + მუქი ლურჯი
-// კლასების სახელები HTML-ის იდენტურია, HTML-ის შეცვლა არ სჭირდება
-// =====================================================
 
 :host {
   --navy: #14246b;
@@ -19,13 +15,12 @@
   --green: #22b573;
   --red: #e5484d;
 
-  --nav-h: 86px;      // ადგილი გვერდზე: 10px ზემოდან + 68px ნავბარი + 8px დაშორება
-  --bp: 1240px;       // დესკტოპზე გადასვლის წერტილი (იხილე @media-ები)
+  --nav-h: 86px;
+  --bp: 1240px;
 
   --shadow: 0 10px 30px rgba(20, 36, 107, 0.12);
   --shadow-sm: 0 4px 14px rgba(20, 36, 107, 0.08);
 
-  // host ინარჩუნებს ნავბარის ადგილს გვერდზე, თვითონ ნავბარი კი fixed-ია
   display: block;
   position: relative;
   height: var(--nav-h);
@@ -66,9 +61,7 @@
   border: 0;
 }
 
-// =====================================================
-// გამოტოვების ბმული (კლავიატურისთვის)
-// =====================================================
+// გამოტოვების ბმული
 .skip-link {
   position: absolute;
   top: -64px;
@@ -89,12 +82,7 @@
   }
 }
 
-// =====================================================
-// ნავბარი (მობილურზეც "მცურავი" და მომრგვალებული, როგორც დესკტოპზე)
-// =====================================================
-// ყურადღება: აქ backdrop-filter არ გამოიყენება. მისი გამო position: fixed
-// შვილები (მობილური მენიუ, ბექდროპი, შეტყობინებები) ნავბარის შიგნით "ჩაიკეტებოდა"
-// და მენიუ დაიშლებოდა. ბლური მხოლოდ დესკტოპზეა, სადაც მენიუ ჩვეულებრივია.
+// ნავბარი
 .navbar {
   position: fixed;
   top: 10px;
@@ -108,7 +96,6 @@
   border-radius: 34px;
   box-shadow: 0 12px 30px rgba(20, 36, 107, 0.16);
 
-  // ნაზი წერტილოვანი ფონი
   &__pattern {
     position: absolute;
     inset: 0;
@@ -120,7 +107,6 @@
     mask-image: linear-gradient(90deg, #000, transparent 45%, transparent 55%, #000);
   }
 
-  // ნარინჯისფერი და ლურჯი ნათება კიდეებზე
   &__glow {
     position: absolute;
     inset: 0;
@@ -136,8 +122,6 @@
     }
   }
 
-  // z-index არ უნდა მიენიჭოს: სხვაგვარად ახალ stacking context-ს ქმნის
-  // და მობილური მენიუ ფონის დაბნელების (nav-backdrop) ქვეშ მოხვდება
   &__inner {
     position: relative;
     display: flex;
@@ -150,9 +134,7 @@
   }
 }
 
-// =====================================================
 // ლოგო
-// =====================================================
 .brand {
   display: inline-flex;
   align-items: center;
@@ -166,7 +148,6 @@
     outline-offset: 4px;
   }
 
-  // ლოგო საკუთარი ფერებით, ფონის კვადრატის გარეშე, სწორი პროპორციით (142:72)
   &__mark {
     display: block;
     flex: none;
@@ -204,9 +185,7 @@
   }
 }
 
-// =====================================================
 // ჰამბურგერი
-// =====================================================
 .menu-toggle {
   display: flex;
   flex-direction: column;
@@ -253,9 +232,7 @@
   }
 }
 
-// =====================================================
-// მენიუ (მობილურზე ჩამოსაშლელი პანელი)
-// =====================================================
+// მობილური მენიუ
 .nav-menu {
   position: fixed;
   top: var(--nav-h);
@@ -310,9 +287,7 @@
   }
 }
 
-// =====================================================
 // მობილური მოქმედებები
-// =====================================================
 .mobile-actions {
   display: flex;
   flex-direction: column;
@@ -392,9 +367,7 @@
   }
 }
 
-// =====================================================
 // დესკტოპის მოქმედებები
-// =====================================================
 .desktop-actions {
   display: none;
   align-items: center;
@@ -483,9 +456,7 @@
   box-shadow: 0 8px 20px rgba(20, 36, 107, 0.28);
 }
 
-// =====================================================
 // პროფილის ავატარი
-// =====================================================
 .profile-avatar-button {
   display: grid;
   place-items: center;
@@ -513,9 +484,7 @@
   }
 }
 
-// =====================================================
 // შეტყობინებები
-// =====================================================
 .notification-wrapper {
   position: relative;
 }
@@ -557,7 +526,6 @@
   }
 }
 
-// მობილურზე ღილაკი სრულ სიგანეზეა
 .mobile-secondary-row .notification-button {
   width: 100%;
   justify-content: flex-start;
@@ -729,10 +697,7 @@
   }
 }
 
-// =====================================================
-// გზა და მანქანა (დეკორატიული)
-// მომრგვალებულ "მცურავ" ნავბარში არ ჯდება, ამიტომ ყველგან დამალულია
-// =====================================================
+// გზა და მანქანა
 .road {
   display: none;
   position: absolute;
@@ -790,9 +755,7 @@
   to   { background-position: -36px 0; }
 }
 
-// =====================================================
-// დესკტოპი (1240px-დან)
-// =====================================================
+// დესკტოპი
 @media (min-width: 1240px) {
   .navbar {
     padding-left: 32px;
@@ -809,7 +772,6 @@
     display: none;
   }
 
-  // მენიუ ხდება ჩვეულებრივი, ჰორიზონტალური
   .nav-menu {
     position: static;
     flex: 1;
@@ -841,7 +803,6 @@
     display: flex;
   }
 
-  // ჩამოშლილი სია ღილაკის ქვეშ
   .notification-dropdown {
     position: absolute;
     top: calc(100% + 14px);
@@ -882,10 +843,7 @@
   }
 }
 
-// =====================================================
-// დესკტოპის "მცურავი" ნავბარი (მაკეტის მიხედვით)
-// HTML უცვლელია, იცვლება მხოლოდ სტილი 1240px-დან
-// =====================================================
+// დესკტოპის მცურავი ნავბარი
 @media (min-width: 1240px) {
   :host {
     --nav-h: 92px;
@@ -911,12 +869,11 @@
 
     &__inner {
       min-height: 76px;
-      max-width: none;   // 1320px-იანი ლიმიტი აქ ზედმეტია და შიგთავსს ავიწროებს
+      max-width: none;
       padding-top: 0;
     }
   }
 
-  // ლოგო + ვერტიკალური გამყოფი
   .brand {
     &__mark {
       width: auto;
@@ -936,7 +893,6 @@
     }
   }
 
-  // ლინკები: ხატულა + ტექსტი, აქტიურს ნარინჯისფერი ხაზი ქვემოთ
   .nav-menu {
     margin-left: 4px;
   }
@@ -984,7 +940,6 @@
       background: transparent;
       border-radius: 10px;
 
-      // ხატულა (მუქი ლურჯი, ფერს ტექსტიდან იღებს)
       &::before {
         content: '';
         flex: none;
@@ -996,7 +951,6 @@
         mask: var(--icon, none) center / contain no-repeat;
       }
 
-      // ქვედა ხაზი
       &::after {
         content: '';
         position: absolute;
@@ -1028,7 +982,6 @@
     }
   }
 
-  // მარჯვენა ღილაკები
   .desktop-login {
     background: var(--white);
     border: 1.5px solid var(--navy);
@@ -1060,12 +1013,7 @@
   }
 }
 
-// =====================================================
-// დესკტოპის შეკუმშვა: ყველაფერი ეტევა, დიზაინი იგივეა
-// (ეს ბლოკები აუცილებლად ფაილის ბოლოში უნდა იყოს)
-// =====================================================
-
-// ძალიან ფართო არაა: ყველაფერს ოდნავ ვამცირებთ
+// დესკტოპის შეკუმშვა
 @media (min-width: 1240px) and (max-width: 1799px) {
   .navbar {
     left: 14px;
@@ -1149,7 +1097,6 @@
   }
 }
 
-// საშუალო ეკრანები: ხატულები და გამყოფი იმალება
 @media (min-width: 1240px) and (max-width: 1399px) {
   .brand::after {
     display: none;
@@ -1160,7 +1107,6 @@
   }
 }
 
-// ვიწრო დესკტოპი: კიდევ უფრო კომპაქტური
 @media (min-width: 1240px) and (max-width: 1319px) {
   .navbar {
     padding: 0 14px;
@@ -1197,5 +1143,293 @@
 
   .desktop-listings__dot {
     display: none;
+  }
+}
+
+// საახალწლო დეკორი
+.brand__mark {
+  position: relative;
+}
+
+.brand__mark .santa-hat {
+  position: absolute;
+  top: -45%;
+  left: 46%;
+  width: 34%;
+  height: auto;
+  aspect-ratio: 40 / 34;
+  overflow: visible;
+  transform: rotate(-10deg);
+  transform-origin: bottom center;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
+  pointer-events: none;
+}
+
+.navbar__lights {
+  position: absolute;
+  top: -9px;
+  left: 22px;
+  right: 22px;
+  z-index: 3;
+  display: flex;
+  height: 40px;
+  pointer-events: none;
+}
+
+.bulb {
+  --c: #ff3b4e;
+  position: relative;
+  flex: 1;
+  height: 100%;
+  animation: bulb-drop 0.9s cubic-bezier(0.28, 1.45, 0.5, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 50ms);
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -1px;
+    right: -1px;
+    height: 12px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 12' preserveAspectRatio='none'%3E%3Cpath d='M0 1Q50 11 100 1' fill='none' stroke='%23243063' stroke-width='1.8' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 5px;
+    left: 50%;
+    width: 7px;
+    height: 6px;
+    margin-left: -3.5px;
+    background: linear-gradient(90deg, #161c40, #5a66a8 45%, #161c40);
+    border-radius: 2px 2px 1px 1px;
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+  }
+
+  &__glass {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    width: 11px;
+    height: 17px;
+    margin-left: -5.5px;
+    border-radius: 50% 50% 50% 50% / 38% 38% 62% 62%;
+    transform-origin: 50% 0;
+    background: var(--c);
+    background:
+      radial-gradient(ellipse at 50% 64%, rgba(255, 255, 255, 0.95) 0 8%, transparent 46%),
+      linear-gradient(
+        165deg,
+        color-mix(in srgb, var(--c) 65%, #fff) 0%,
+        var(--c) 55%,
+        color-mix(in srgb, var(--c) 70%, #000) 100%
+      );
+    animation:
+      bulb-sway 4s ease-in-out infinite alternate,
+      bulb-twinkle 2.4s ease-in-out infinite;
+    animation-delay: calc(var(--i, 0) * -0.31s), calc(var(--i, 0) * -0.14s);
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 56px;
+      height: 56px;
+      margin: -28px 0 0 -28px;
+      border-radius: 50%;
+      background: radial-gradient(
+        circle,
+        color-mix(in srgb, var(--c) 60%, transparent) 0,
+        color-mix(in srgb, var(--c) 18%, transparent) 38%,
+        transparent 68%
+      );
+      opacity: 0.8;
+      z-index: -1;
+      animation: bulb-halo 2.4s ease-in-out infinite;
+      animation-delay: calc(var(--i, 0) * -0.14s);
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 14%;
+      left: 20%;
+      width: 24%;
+      height: 34%;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.8);
+      transform: rotate(16deg);
+    }
+  }
+}
+
+@keyframes bulb-twinkle {
+  0%, 100% { filter: brightness(0.72) saturate(0.9); }
+  50%      { filter: brightness(1.25) saturate(1.2); }
+}
+
+@keyframes bulb-halo {
+  0%, 100% { opacity: 0.25; transform: scale(0.8); }
+  50%      { opacity: 1;    transform: scale(1.12); }
+}
+
+@keyframes bulb-sway {
+  from { transform: rotate(-5deg); }
+  to   { transform: rotate(5deg); }
+}
+
+@keyframes bulb-drop {
+  from { opacity: 0; transform: translateY(-30px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 700px) {
+  .bulb:nth-child(even) {
+    display: none;
+  }
+}
+
+// =====================================================
+// MODERN NEW YEAR FINISH — Ggzavna.ge
+// =====================================================
+
+:host {
+  --sky: #eef6ff;
+  --sky-2: #dcecff;
+  --line: #dce7f6;
+  --winter-ice: #c8dcf8;
+  --winter-glow: rgba(106, 164, 255, 0.22);
+}
+
+.navbar {
+  background: linear-gradient(115deg,
+    rgba(255, 255, 255, 0.985) 0%,
+    rgba(248, 251, 255, 0.97) 48%,
+    rgba(241, 247, 255, 0.985) 100%);
+  border: 1px solid rgba(196, 216, 245, 0.88);
+  box-shadow:
+    0 16px 42px rgba(13, 32, 82, 0.14),
+    0 3px 10px rgba(73, 122, 190, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+}
+
+.navbar__pattern {
+  opacity: 0.58;
+  background-image:
+    radial-gradient(circle, rgba(75, 128, 203, 0.18) 1px, transparent 1.4px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.95) 1px, transparent 1.5px);
+  background-size: 25px 25px, 39px 39px;
+  background-position: 0 0, 12px 9px;
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, transparent 42%, transparent 58%, #000 100%);
+  mask-image: linear-gradient(90deg, #000 0%, transparent 42%, transparent 58%, #000 100%);
+}
+
+.navbar__glow--orange {
+  background: radial-gradient(ellipse at 0% 0%, rgba(255, 126, 45, 0.16), transparent 43%);
+}
+
+.navbar__glow--blue {
+  background: radial-gradient(ellipse at 100% 0%, rgba(80, 145, 255, 0.19), transparent 46%);
+}
+
+.navbar__lights {
+  top: -10px;
+  left: 28px;
+  right: 28px;
+  height: 43px;
+  filter: drop-shadow(0 3px 5px rgba(31, 56, 110, 0.12));
+}
+
+.bulb {
+  &::before {
+    opacity: 0.9;
+    filter: drop-shadow(0 1px 1px rgba(255, 255, 255, 0.8));
+  }
+
+  &__glass {
+    top: 10px;
+    width: 12px;
+    height: 18px;
+    margin-left: -6px;
+    box-shadow: inset 0 0 2px rgba(255, 255, 255, 0.8);
+  }
+}
+
+.brand__mark {
+  filter: drop-shadow(0 4px 9px rgba(255, 106, 0, 0.22));
+}
+
+.brand__mark .santa-hat {
+  animation: santa-hat-wave 3.2s ease-in-out infinite;
+}
+
+@keyframes santa-hat-wave {
+  0%, 100% { transform: rotate(-10deg); }
+  50% { transform: rotate(-5deg) translateY(-1px); }
+}
+
+.nav-links a.active {
+  background: linear-gradient(135deg, rgba(255, 240, 226, 0.9), rgba(255, 248, 241, 0.92));
+  box-shadow: inset 0 0 0 1px rgba(255, 157, 91, 0.12);
+}
+
+.desktop-listings {
+  border-color: rgba(20, 36, 107, 0.72);
+  box-shadow: 0 3px 10px rgba(20, 36, 107, 0.06);
+}
+
+.desktop-register,
+.mobile-action--orange {
+  background: linear-gradient(135deg, #ff9147 0%, #ff6a00 58%, #ef5b00 100%);
+  box-shadow: 0 8px 20px rgba(255, 106, 0, 0.25);
+}
+
+.desktop-ride,
+.mobile-action--dark {
+  background: linear-gradient(135deg, #426fe0 0%, #243d9b 58%, #14246b 100%);
+  box-shadow: 0 8px 20px rgba(20, 36, 107, 0.2);
+}
+
+.notification-dropdown {
+  border: 1px solid rgba(205, 220, 243, 0.9);
+  box-shadow: 0 24px 60px rgba(13, 26, 84, 0.2);
+}
+
+@media (min-width: 1240px) {
+  .navbar {
+    background: linear-gradient(115deg,
+      rgba(255, 255, 255, 0.94),
+      rgba(247, 251, 255, 0.91) 52%,
+      rgba(240, 247, 255, 0.94));
+    border-color: rgba(195, 216, 246, 0.8);
+    box-shadow:
+      0 18px 46px rgba(13, 32, 82, 0.14),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  }
+}
+
+@media (max-width: 700px) {
+  .navbar__lights {
+    left: 18px;
+    right: 18px;
+    height: 38px;
+  }
+
+  .bulb__glass {
+    width: 10px;
+    height: 15px;
+    margin-left: -5px;
+  }
+
+  .brand__mark .santa-hat {
+    width: 32%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand__mark .santa-hat {
+    animation: none !important;
   }
 }
