@@ -658,11 +658,18 @@ $font: 'Noto Sans Georgian', 'BPG Nino Mtavruli', 'Segoe UI', system-ui, sans-se
     text-align: right;
 
     &.highlight { color: $blue; }
+
     &.price {
       padding: 4px 12px;
       border-radius: 999px;
       background: $orange-soft;
       color: $orange;
+    }
+
+    // 💰 „ფასი შეთანხმებით“ — `.price`-ის შემდეგ უნდა იყოს, რომ ფერი გადაფაროს
+    &.negotiable {
+      background: $blue-soft;
+      color: $blue;
     }
   }
 

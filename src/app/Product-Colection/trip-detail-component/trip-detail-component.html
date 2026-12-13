@@ -193,8 +193,10 @@
                 <span class="value highlight">{{ trip.availableSpace }} კგ</span>
               </div>
               <div class="detail-item">
-                <span class="label">ფასი per კგ</span>
-                <span class="value price">{{ trip.pricePerKg }} ₾/კგ</span>
+                <span class="label">ფასი კგ-ზე</span>
+                <span class="value price" [class.negotiable]="isPriceNegotiable">
+                  {{ getPriceLabel(trip) }}
+                </span>
               </div>
               <div class="detail-item">
                 <span class="label">მანქანის მოდელი</span>

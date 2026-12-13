@@ -567,15 +567,31 @@ export class TripDetailComponent implements OnInit, OnDestroy {
     return colors[status || ''] || '#6b7280';
   }
 
+  /** true → მძღოლმა მონიშნა „ფასი შეთანხმებით“ (pricePerKg არ არის გამოგზავნილი) */
+  get isPriceNegotiable(): boolean {
+    const p = this.trip?.pricePerKg;
+    return p === null || p === undefined || Number(p) <= 0;
+  }
+
+  getPriceLabel(trip: DriverTrip): string {
+    return this.isPriceNegotiable ? 'შეთანხმებით' : `${trip.pricePerKg} ₾/კგ`;
+  }
+
   getTripEarnings(trip: DriverTrip): string {
+    if (this.isPriceNegotiable) {
+      return 'შეთანხმებით';
+    }
+
     if (!trip.acceptedShippings || trip.acceptedShippings.length === 0) {
       return '0 ₾';
     }
+
+    const price = Number(trip.pricePerKg) || 0;
     const total = trip.acceptedShippings.reduce((sum, shipping) => {
       const weight = shipping.parcelDetails?.weight || 0;
-      const price = trip.pricePerKg || 0;
       return sum + weight * price;
     }, 0);
+
     return `${total.toFixed(2)} ₾`;
   }
 }
