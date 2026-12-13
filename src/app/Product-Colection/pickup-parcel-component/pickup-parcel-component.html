@@ -266,25 +266,30 @@
           </div>
         </div>
 
+        <!-- 🚗 მანქანის მოდელი და სახელმწიფო ნომერი — სავალდებულოა -->
         <div class="form-row-2">
           <div class="form-group">
-            <label class="form-label">მანქანის მოდელი (სურვილისამებრ)</label>
+            <label class="form-label">მანქანის მოდელი</label>
             <input
               type="text"
               class="form-input"
               formControlName="carModel"
               placeholder="მაგ. Toyota Corolla"
+              [class.has-error]="isFieldInvalid('carModel')"
             />
+            <span class="error-text" *ngIf="isFieldInvalid('carModel')">მანქანის მოდელი აუცილებელია</span>
           </div>
 
           <div class="form-group">
-            <label class="form-label">სახელმწიფო ნომერი (სურვილისამებრ)</label>
+            <label class="form-label">სახელმწიფო ნომერი</label>
             <input
               type="text"
               class="form-input"
               formControlName="carPlate"
               placeholder="მაგ. AB-123-CD"
+              [class.has-error]="isFieldInvalid('carPlate')"
             />
+            <span class="error-text" *ngIf="isFieldInvalid('carPlate')">სახელმწიფო ნომერი აუცილებელია</span>
           </div>
         </div>
 
@@ -395,9 +400,9 @@
                 {{ createdTrip.pricePerKg ? (createdTrip.pricePerKg + ' ₾/კგ') : 'შეთანხმებით' }}
               </span>
             </div>
-            <div class="info-row" *ngIf="createdTrip.carModel">
+            <div class="info-row">
               <span class="label">მანქანა:</span>
-              <span class="value">{{ createdTrip.carModel }} ({{ createdTrip.carPlate || 'ნომრის გარეშე' }})</span>
+              <span class="value">{{ createdTrip.carModel }} ({{ createdTrip.carPlate }})</span>
             </div>
           </div>
         </div>

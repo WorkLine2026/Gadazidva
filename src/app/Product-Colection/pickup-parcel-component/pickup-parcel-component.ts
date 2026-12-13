@@ -136,8 +136,9 @@ export class PickupParcelComponent implements OnInit {
       pricePerKg: ['', [this.priceValidator]],
       personalNumber: ['', [Validators.required, Validators.minLength(11), Validators.maxLength(11)]],
       senderPhone: ['', [Validators.required]],
-      carModel: [''],
-      carPlate: [''],
+      // 🚗 მანქანის მოდელი და ნომერი სავალდებულოა (მხოლოდ ინტერვალებიც არ ჩაითვლება)
+      carModel: ['', [Validators.required, Validators.pattern(/\S/)]],
+      carPlate: ['', [Validators.required, Validators.pattern(/\S/)]],
       comments: ['']
     });
 
@@ -596,8 +597,9 @@ export class PickupParcelComponent implements OnInit {
       pricePerKg: pricePerKg,
       personalNumber: this.tripForm.get('personalNumber')!.value,
       senderPhone: this.tripForm.get('senderPhone')!.value,
-      carModel: this.tripForm.get('carModel')!.value || undefined,
-      carPlate: this.tripForm.get('carPlate')!.value || undefined,
+      // 🚗 სავალდებულო ველები: ვასუფთავებთ ზედმეტ ინტერვალებს, ნომერი — დიდი ასოებით
+      carModel: String(this.tripForm.get('carModel')!.value).trim(),
+      carPlate: String(this.tripForm.get('carPlate')!.value).trim().toUpperCase(),
       comments: this.tripForm.get('comments')!.value || undefined,
       _id: '',
       driverId: ''
