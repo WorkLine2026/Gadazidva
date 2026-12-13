@@ -86,6 +86,156 @@
   margin-bottom: 26px;
 }
 
+
+// =====================================================
+// ზომის ბარათები, ფასის ბლოკი
+// =====================================================
+.field-hint {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.size-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.size-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 10px;
+  text-align: center;
+  color: var(--navy);
+  background: var(--white);
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    border-color: var(--orange);
+    transform: translateY(-2px);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 3px;
+  }
+
+  &.selected {
+    background: var(--orange-soft);
+    border-color: var(--orange);
+    box-shadow: 0 0 0 3px rgba(255, 106, 0, 0.15);
+  }
+
+  .size-icon {
+    font-size: 1.6rem;
+  }
+
+  .size-name {
+    font-weight: 800;
+  }
+
+  .size-example {
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: var(--muted);
+  }
+
+  .size-weight {
+    margin-top: 2px;
+    padding: 2px 10px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--white);
+    background: var(--navy);
+    border-radius: 999px;
+  }
+}
+
+.price-block {
+  padding: 16px;
+  background: linear-gradient(180deg, var(--sky), var(--white));
+  border: 1.5px solid var(--sky-2);
+  border-radius: 18px;
+}
+
+.price-recommend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.price-badge {
+  padding: 4px 12px;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--orange);
+  background: var(--orange-soft);
+  border: 1.5px solid rgba(255, 106, 0, 0.25);
+  border-radius: 999px;
+}
+
+.price-distance {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.price-hint {
+  padding: 10px 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--navy);
+  background: var(--orange-soft);
+  border-left: 4px solid var(--orange);
+  border-radius: 12px;
+}
+
+.link-btn {
+  padding: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--blue);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-decoration: underline;
+
+  &:focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 3px;
+  }
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  color: var(--navy);
+  cursor: pointer;
+
+  input[type='checkbox'] {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--orange);
+    cursor: pointer;
+  }
+}
+
+.summary-price {
+  color: var(--orange);
+}
+
+@media (min-width: 640px) {
+  .size-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
 .back-btn {
   display: inline-flex;
   align-items: center;

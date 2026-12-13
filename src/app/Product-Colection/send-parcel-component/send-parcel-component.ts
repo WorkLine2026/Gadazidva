@@ -1,16 +1,56 @@
-import { Component, OnInit, ChangeDetectorRef, HostListener, ElementRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, HostListener, ElementRef } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { ParcelService, ParcelRequest } from '../../services/Parcel.service';
+import { HttpClient } from '@angular/common/http';
+import { Subscription } from 'rxjs';
+import { ParcelService, ParcelRequest, ParcelSize, PriceMode } from '../../services/Parcel.service';
 import { SmsVerificationService } from '../../services/smsverifikation.service';
-import { Location } from '@angular/common';
 import { MetaPixelService } from '../../services/meta-pixel.service';
+import { environment } from '../../environment/environment';
 
 type SendStep = 'details' | 'confirmation' | 'success';
 
+interface ParcelSizeOption {
+  id: ParcelSize;
+  label: string;
+  example: string;
+  avgWeight: number;
+  icon: string;
+}
+
+interface ParcelTier {
+  id: ParcelSize;
+  label: string;
+  maxWeight: number;
+  base: number;    // საწყისი ფასი (₾) = მინიმალური ფასი ამ ზომაზე
+  perKm: number;   // ₾ თითო კილომეტრზე
+}
+
+interface PriceRecommendation {
+  distanceKm: number;
+  perKg: number;
+  total: number;
+}
+
+interface PricingConfig {
+  ratePerKgKm: number;
+  roadFactor: number;
+  minPricePerKg: number;
+  minTotalCharge: number;
+  roundingStep: number;
+}
+
+interface SendParcelPayload extends Omit<ParcelRequest, 'value'> {
+  value?: number;               // ნივთის ღირებულება (არასავალდებულო)
+  size?: ParcelSize;
+  offeredPrice: number | null;  // გაგზავნის ფასი (null = შეთანხმებით)
+  priceMode: PriceMode;
+  recommendedPrice?: number;
+}
+
 interface StepData {
-  parcelDetails?: ParcelRequest;
+  parcelDetails?: SendParcelPayload;
   requestId?: string;
 }
 
@@ -22,7 +62,21 @@ interface StepData {
   imports: [CommonModule, ReactiveFormsModule],
   providers: [ParcelService]
 })
-export class SendParcelComponent implements OnInit {
+export class SendParcelComponent implements OnInit, OnDestroy {
+  /**
+   * 📦 გზავნილის ფასის ზომები — უნდა ემთხვეოდეს backend/utils/pricing.js-ის PARCEL_TIERS-ს.
+   * ზომა წონიდან განისაზღვრება; ფასი = base + მანძილი × perKm
+   */
+  readonly PARCEL_TIERS: ParcelTier[] = [
+    { id: 'small',  label: 'პატარა',      maxWeight: 1,        base: 5,  perKm: 0.01 },
+    { id: 'medium', label: 'საშუალო',     maxWeight: 5,        base: 8,  perKm: 0.02 },
+    { id: 'large',  label: 'დიდი',        maxWeight: 15,       base: 15, perKm: 0.04 },
+    { id: 'xlarge', label: 'ძალიან დიდი', maxWeight: Infinity, base: 30, perKm: 0.08 }
+  ];
+  readonly PARCEL_XLARGE_FREE_KG = 25;  // ამ წონის ზემოთ ემატება დამატებითი ფასი
+  readonly PARCEL_EXTRA_PER_KG = 1;     // ₾ თითო კგ-ზე
+  readonly PARCEL_ROUND_STEP = 0.5;
+
   currentStep: SendStep = 'details';
 
   detailsForm!: FormGroup;
@@ -33,29 +87,55 @@ export class SendParcelComponent implements OnInit {
   errorMessage: string | null = null;
   successMessage: string | null = null;
 
-  // ✅ ავტოკომპლიტისთვის — გახსნილია თუ არა dropdown და გაფილტრული სია თითოეული ველისთვის
+  // ავტოკომპლიტი
   showFromDropdown = false;
   showToDropdown = false;
   filteredFromCities: string[] = [];
   filteredToCities: string[] = [];
 
-  // ✅ ფოტოს ატვირთვისთვის
+  // ფოტოს ატვირთვა
   maxImages = 3;
-  maxFileSizeBytes = 1 * 1024 * 1024; // 1MB თითო ფოტოზე (კომპრესიის შემდეგ)
-  maxOriginalFileSizeBytes = 30 * 1024 * 1024; // 30MB — ამაზე დიდს არც ვცდით დამუშავებას
+  maxFileSizeBytes = 1 * 1024 * 1024;
+  maxOriginalFileSizeBytes = 30 * 1024 * 1024;
   selectedImages: File[] = [];
   imagePreviews: string[] = [];
   imageError: string | null = null;
-  isProcessingImages = false; // ✅ compression მიმდინარეობის indicator
+  isProcessingImages = false;
 
-  // ✅ getter-ის მეშვეობით (constructor-მდე initialize არ საჭიროა)
+  // ===== ზომა და წონა =====
+  sizeOptions: ParcelSizeOption[] = [
+    { id: 'small',  label: 'პატარა',      example: 'საბუთები, ტელეფონი, წიგნი',    avgWeight: 0.5, icon: '✉️' },
+    { id: 'medium', label: 'საშუალო',     example: 'ფეხსაცმელი, ტანსაცმლის ჩანთა', avgWeight: 3,   icon: '👟' },
+    { id: 'large',  label: 'დიდი',        example: 'პატარა ტექნიკა, ჩემოდანი',     avgWeight: 10,  icon: '🧳' },
+    { id: 'xlarge', label: 'ძალიან დიდი', example: 'ყუთი, ავეჯის ნაწილი',          avgWeight: 25,  icon: '📦' }
+  ];
+  selectedSize: ParcelSize | null = null;
+  weightTouched = false; // გამგზავნმა წონა ხელით შეცვალა → ზომა მას აღარ გადააწერს
+
+  // ===== ფასი =====
+  recommendation: PriceRecommendation | null = null;
+  priceTouched = false;      // გამგზავნმა ფასი ხელით შეცვალა → ავტომატურად აღარ გადაიწერება
+  priceNegotiable = false;   // „ფასი შეთანხმებით"
+  pricingLoaded = false;
+
+  private pricingConfig: PricingConfig | null = null;
+  private cityCoords: Record<string, [number, number]> = {};
+  private lastPriceKey = '';
+  private formSub?: Subscription;
+
   get GEORGIAN_CITIES(): string[] {
     return this.parcelService.GEORGIAN_CITIES_AND_TOWNS;
+  }
+
+  get routeSelected(): boolean {
+    const raw = this.detailsForm?.getRawValue();
+    return !!(raw?.from && raw?.to);
   }
 
   constructor(
     private fb: FormBuilder,
     private router: Router,
+    private http: HttpClient,
     private parcelService: ParcelService,
     private smsService: SmsVerificationService,
     private cdr: ChangeDetectorRef,
@@ -64,12 +144,28 @@ export class SendParcelComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    // ფორმას ყოველთვის ვქმნით, რომ შაბლონმა undefined-ზე არ იმუშაოს
+    this.initDetailsForm();
+
     if (!this.smsService.isAuthenticated()) {
       this.router.navigate(['/login']);
       return;
     }
 
-    this.initDetailsForm();
+    this.loadPricingConfig();
+
+    // ფასს ვითვლით მხოლოდ მაშინ, როცა from / to / weight შეიცვალა
+    this.formSub = this.detailsForm.valueChanges.subscribe(() => {
+      const raw = this.detailsForm.getRawValue();
+      const key = `${raw.from}|${raw.to}|${raw.weight}`;
+      if (key === this.lastPriceKey) return;
+      this.lastPriceKey = key;
+      this.recalcPrice();
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.formSub?.unsubscribe();
   }
 
   private initDetailsForm(): void {
@@ -79,11 +175,153 @@ export class SendParcelComponent implements OnInit {
       shipDate: ['', [Validators.required]],
       description: ['', [Validators.required]],
       weight: ['', [Validators.required, Validators.min(0.1)]],
-      value: ['', [Validators.required, Validators.min(1)]],
+      // ნივთის ღირებულება — არასავალდებულო
+      value: ['', [Validators.min(1), Validators.max(1000000)]],
+      // გაგზავნის ფასი — სავალდებულო (თუ „შეთანხმებით" არ არის არჩეული)
+      offeredPrice: ['', [Validators.required, Validators.min(0.01)]],
       notes: [''],
       senderPhone: ['', [Validators.required]],
       recipientPhone: ['', [Validators.required]]
     });
+  }
+
+  // ================== ფასის გამოთვლა ==================
+
+  private loadPricingConfig(): void {
+    this.http
+      .get<any>(`${environment.apiUrl}/parcels/pricing/config`, { transferCache: false })
+      .subscribe({
+        next: (res) => {
+          if (res?.success && res.config) {
+            this.pricingConfig = res.config;
+            this.cityCoords = res.coordinates || {};
+          }
+          this.pricingLoaded = true;
+          this.recalcPrice();
+          this.cdr.detectChanges();
+        },
+        error: (err) => {
+          console.error('Pricing config load error:', err);
+          this.pricingLoaded = true;
+          this.cdr.detectChanges();
+        }
+      });
+  }
+
+  private recalcPrice(): void {
+    const raw = this.detailsForm.getRawValue();
+    this.recommendation = this.calcRecommendation(raw.from, raw.to, Number(raw.weight));
+
+    // ხელით შეცვლილ ფასს ან „შეთანხმებით" რეჟიმს არ ვეხებით
+    if (this.priceNegotiable || this.priceTouched) {
+      this.cdr.detectChanges();
+      return;
+    }
+
+    this.detailsForm
+      .get('offeredPrice')!
+      .setValue(this.recommendation ? this.recommendation.total : '', { emitEvent: false });
+
+    this.cdr.detectChanges();
+  }
+
+  /** წონიდან ზომის განსაზღვრა (იგივე, რაც ბექზე getParcelTier) */
+  private getTier(weight: number): ParcelTier {
+    return this.PARCEL_TIERS.find(t => weight <= t.maxWeight) || this.PARCEL_TIERS[this.PARCEL_TIERS.length - 1];
+  }
+
+  // იგივე ფორმულა, რაც backend/utils/pricing.js-ში (calcParcelRecommendation):
+  // total = base[ზომა] + მანძილი × perKm[ზომა] (+ დამატებითი ფასი 25 კგ-ს ზემოთ)
+  private calcRecommendation(from: string, to: string, weight: number): PriceRecommendation | null {
+    const config = this.pricingConfig;
+    if (!config) return null;
+
+    const fromName = String(from || '').trim();
+    const toName = String(to || '').trim();
+    if (!fromName || !toName || fromName === toName) return null;
+    if (!Number.isFinite(weight) || weight <= 0) return null;
+
+    const has = (c: string) => Object.prototype.hasOwnProperty.call(this.cityCoords, c);
+    if (!has(fromName) || !has(toName)) return null;
+
+    const a = this.cityCoords[fromName];
+    const b = this.cityCoords[toName];
+
+    const distanceKm = Math.round(this.haversineKm(a, b) * config.roadFactor);
+    const tier = this.getTier(weight);
+
+    const extra = tier.id === 'xlarge'
+      ? Math.max(0, weight - this.PARCEL_XLARGE_FREE_KG) * this.PARCEL_EXTRA_PER_KG
+      : 0;
+    const raw = tier.base + distanceKm * tier.perKm + extra;
+    const total = this.round2(Math.max(tier.base, this.roundToStep(raw, this.PARCEL_ROUND_STEP)));
+    const perKg = this.round2(total / weight);
+
+    return { distanceKm, perKg, total };
+  }
+
+  private haversineKm(a: [number, number], b: [number, number]): number {
+    const R = 6371;
+    const toRad = (d: number) => (d * Math.PI) / 180;
+    const dLat = toRad(b[0] - a[0]);
+    const dLon = toRad(b[1] - a[1]);
+    const h =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+
+  private round2(n: number): number {
+    return Math.round(n * 100) / 100;
+  }
+
+  private roundToStep(value: number, step: number): number {
+    if (!step || step <= 0) return this.round2(value);
+    return this.round2(Math.round(value / step) * step);
+  }
+
+  // ================== ზომა / წონა / ფასი — მოქმედებები ==================
+
+  selectSize(option: ParcelSizeOption): void {
+    // მეორედ დაჭერა არჩევანს აუქმებს (წონა რჩება)
+    if (this.selectedSize === option.id) {
+      this.selectedSize = null;
+      return;
+    }
+
+    this.selectedSize = option.id;
+
+    if (!this.weightTouched) {
+      this.detailsForm.get('weight')!.setValue(option.avgWeight);
+    }
+  }
+
+  onWeightInput(): void {
+    this.weightTouched = true;
+  }
+
+  onPriceInput(): void {
+    this.priceTouched = true;
+  }
+
+  resetToRecommended(): void {
+    this.priceTouched = false;
+    this.recalcPrice();
+  }
+
+  onNegotiableChange(event: Event): void {
+    this.priceNegotiable = (event.target as HTMLInputElement).checked;
+
+    const control = this.detailsForm.get('offeredPrice')!;
+
+    if (this.priceNegotiable) {
+      control.disable({ emitEvent: false });
+    } else {
+      control.enable({ emitEvent: false });
+      this.recalcPrice();
+    }
+
+    this.cdr.detectChanges();
   }
 
   // ================== "საიდან" ავტოკომპლიტი ==================
@@ -99,12 +337,9 @@ export class SendParcelComponent implements OnInit {
     const value = this.detailsForm.get('from')!.value || '';
     this.filteredFromCities = this.filterCities(value);
     this.showFromDropdown = true;
-    // ✅ მეორე სია არ უნდა დარჩეს ღია
     this.showToDropdown = false;
   }
 
-  // ✅ ფოკუსის დაკარგვისას სია იხურება. არჩევა mousedown-ზე ხდება (preventDefault-ით),
-  // ამიტომ blur ქალაქზე დაჭერისას საერთოდ არ გამოიძახება
   onFromBlur(): void {
     this.showFromDropdown = false;
     this.detailsForm.get('from')!.markAsTouched();
@@ -147,7 +382,6 @@ export class SendParcelComponent implements OnInit {
     this.showToDropdown = false;
   }
 
-  // ✅ ფილტრავს ქალაქების სიას შეყვანილი ტექსტის მიხედვით (case-insensitive)
   private filterCities(query: string): string[] {
     const cities = this.GEORGIAN_CITIES || [];
     if (!query || !query.trim()) {
@@ -157,7 +391,6 @@ export class SendParcelComponent implements OnInit {
     return cities.filter(city => city.toLowerCase().includes(normalizedQuery));
   }
 
-  // ✅ დავხუროთ dropdown-ები, თუ მომხმარებელმა გარეთ დააჭირა
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
     if (!this.elementRef.nativeElement.contains(event.target)) {
@@ -195,13 +428,11 @@ export class SendParcelComponent implements OnInit {
     this.cdr.detectChanges();
 
     for (const file of filesToProcess) {
-      // ✅ ტიპის შემოწმება
       if (!file.type.startsWith('image/')) {
         this.imageError = 'დასაშვებია მხოლოდ სურათის ფაილები';
         continue;
       }
 
-      // ✅ ძალიან დიდ ფაილებს არც ვცდილობთ დამუშავებას
       if (file.size > this.maxOriginalFileSizeBytes) {
         this.imageError = 'ფოტოს საწყისი ზომა ძალიან დიდია (მაქს. 30MB)';
         continue;
@@ -221,7 +452,6 @@ export class SendParcelComponent implements OnInit {
     this.isProcessingImages = false;
     this.cdr.detectChanges();
 
-    // ✅ input-ის გასუფთავება, რომ იმავე ფაილის ხელახლა არჩევა შესაძლებელი იყოს
     input.value = '';
   }
 
@@ -232,7 +462,6 @@ export class SendParcelComponent implements OnInit {
     this.cdr.detectChanges();
   }
 
-  // ✅ სურათს ამცირებს resize + quality-ის ეტაპობრივი შემცირებით, სანამ maxSizeBytes-ს არ ჩაეტევა
   private async compressImage(file: File, maxSizeBytes: number): Promise<File> {
     if (file.size <= maxSizeBytes) {
       return file;
@@ -274,7 +503,6 @@ export class SendParcelComponent implements OnInit {
       blob = await this.canvasToBlob(canvas, quality);
     }
 
-    // ✅ თუ quality-ის დაწევითაც ვერ ჩავეტიეთ ზომაში — დამატებით ვამცირებთ განზომილებას
     if (blob.size > maxSizeBytes) {
       const scaleFactor = Math.sqrt(maxSizeBytes / blob.size);
       canvas.width = Math.max(1, Math.round(width * scaleFactor));
@@ -330,55 +558,84 @@ export class SendParcelComponent implements OnInit {
     this.errorMessage = null;
     this.successMessage = null;
 
-    const formValue = this.detailsForm.getRawValue();
+    const raw = this.detailsForm.getRawValue();
+    const weight = Number(raw.weight);
 
-    // ✅ ვალიდაციის შემოწმება
-    if (!this.parcelService.isValidRoute(formValue.from, formValue.to)) {
+    if (!this.parcelService.isValidRoute(raw.from, raw.to)) {
       this.errorMessage = 'მარშრუტი ვალიდი არ არის';
       return;
     }
 
-    if (!this.parcelService.isValidWeight(formValue.weight)) {
+    if (!this.parcelService.isValidWeight(weight)) {
       this.errorMessage = 'წონა უნდა იყოს 0.1 - 300 კგ';
       return;
     }
 
-    if (!this.parcelService.isValidValue(formValue.value)) {
-      this.errorMessage = 'ღირებულება უნდა იყოს 1 - 1,000,000 ₾';
+    // ნივთის ღირებულება — არასავალდებულო
+    const hasValue = raw.value !== '' && raw.value !== null && raw.value !== undefined;
+    if (hasValue && !this.parcelService.isValidValue(Number(raw.value))) {
+      this.errorMessage = 'ნივთის ღირებულება უნდა იყოს 1 - 1,000,000 ₾';
       return;
     }
 
-    if (!this.parcelService.isValidPhone(formValue.senderPhone)) {
+    // გაგზავნის ფასი — სავალდებულო, თუ „შეთანხმებით" არ არის არჩეული.
+    // ზედა ლიმიტი არ არის, მინიმუმი კი ზომის საწყისი ფასია
+    let offeredPrice: number | null = null;
+    let priceMode: PriceMode = 'negotiable';
+
+    if (!this.priceNegotiable) {
+      const price = Number(raw.offeredPrice);
+      if (raw.offeredPrice === '' || raw.offeredPrice === null || !Number.isFinite(price) || price <= 0) {
+        this.errorMessage = 'მიუთითეთ გაგზავნის ფასი ან აირჩიეთ „ფასი შეთანხმებით"';
+        return;
+      }
+
+      const tier = this.getTier(weight);
+      if (this.round2(price) + 0.0001 < tier.base) {
+        this.errorMessage = `„${tier.label}“ ზომის გზავნილის მინიმალური ფასი არის ${tier.base} ₾`;
+        return;
+      }
+
+      offeredPrice = this.round2(price);
+      priceMode =
+        this.recommendation && Math.abs(offeredPrice - this.recommendation.total) < 0.005
+          ? 'auto'
+          : 'custom';
+    }
+
+    if (!this.parcelService.isValidPhone(raw.senderPhone)) {
       this.errorMessage = 'თქვენი ტელეფონი ვალიდი არ არის';
       return;
     }
 
-    if (!this.parcelService.isValidPhone(formValue.recipientPhone)) {
+    if (!this.parcelService.isValidPhone(raw.recipientPhone)) {
       this.errorMessage = 'მიმღების ტელეფონი ვალიდი არ არის';
       return;
     }
 
-    if (!this.parcelService.isValidShipDate(formValue.shipDate)) {
+    if (!this.parcelService.isValidShipDate(raw.shipDate)) {
       this.errorMessage = 'თარიღი უნდა იყოს დღეს ან მის შემდეგ';
       return;
     }
 
-    // ✅ დადეთ როგორც ParcelRequest
-    const parcelDetails: ParcelRequest = {
-      from: formValue.from,
-      to: formValue.to,
-      shipDate: formValue.shipDate,
-      description: formValue.description,
-      weight: formValue.weight,
-      value: formValue.value,
-      senderPhone: formValue.senderPhone,
-      recipientPhone: formValue.recipientPhone,
-      notes: formValue.notes || undefined
+    const parcelDetails: SendParcelPayload = {
+      from: raw.from,
+      to: raw.to,
+      shipDate: raw.shipDate,
+      description: raw.description,
+      weight,
+      size: this.selectedSize || undefined,
+      value: hasValue ? Number(raw.value) : undefined,
+      offeredPrice,
+      priceMode,
+      recommendedPrice: this.recommendation ? this.recommendation.total : undefined,
+      senderPhone: raw.senderPhone,
+      recipientPhone: raw.recipientPhone,
+      notes: raw.notes || undefined
     };
 
     this.stepData.parcelDetails = parcelDetails;
 
-    // გადი დადასტურების ნაბიჯზე
     this.currentStep = 'confirmation';
     this.cdr.detectChanges();
   }
@@ -406,12 +663,11 @@ export class SendParcelComponent implements OnInit {
     this.errorMessage = null;
     this.cdr.detectChanges();
 
-    // ✅ თუ ფოტოები ატვირთულია, ვაგზავნით FormData-ს, თუ არა — ჩვეულებრივ JSON-ს
     const payload = this.selectedImages.length > 0
       ? this.buildFormData(this.stepData.parcelDetails, this.selectedImages)
       : this.stepData.parcelDetails;
 
-    this.parcelService.createParcelRequest(payload).subscribe({
+    this.parcelService.createParcelRequest(payload as unknown as ParcelRequest | FormData).subscribe({
       next: (res) => {
         this.isSaving = false;
 
@@ -420,7 +676,6 @@ export class SendParcelComponent implements OnInit {
           this.successMessage = 'განცხადება წარმატებით დაიდო!';
           this.currentStep = 'success';
 
-          // ✅ Meta Pixel: ამანათის განცხადება წარმატებით შეიქმნა
           this.pixel.track('Lead', { content_name: 'parcel_request' });
         } else {
           this.errorMessage = res.message || 'განცხადება ვერ დამატდა';
@@ -437,8 +692,8 @@ export class SendParcelComponent implements OnInit {
     });
   }
 
-  // ✅ ქმნის FormData-ს ტექსტური ველებით + ფოტოებით ('images' ველის სახელით)
-  private buildFormData(details: ParcelRequest, images: File[]): FormData {
+  // null/undefined ველები FormData-ში არ ემატება (offeredPrice=null → შეთანხმებით)
+  private buildFormData(details: SendParcelPayload, images: File[]): FormData {
     const formData = new FormData();
 
     Object.entries(details).forEach(([key, value]) => {
@@ -467,9 +722,7 @@ export class SendParcelComponent implements OnInit {
     this.cdr.detectChanges();
   }
 
-  // ✅ finishAndReturn() - state-ით ProfileComponent-ზე
   finishAndReturn(): void {
-    // გამგზავნის განცხადების მონაცემების გადაწერა ProfileComponent-ზე state-ით
     if (this.stepData.parcelDetails && this.stepData.requestId) {
       this.router.navigate(['/profile'], {
         state: {
@@ -478,7 +731,10 @@ export class SendParcelComponent implements OnInit {
             to: this.stepData.parcelDetails.to,
             description: this.stepData.parcelDetails.description,
             weight: this.stepData.parcelDetails.weight,
+            size: this.stepData.parcelDetails.size,
             value: this.stepData.parcelDetails.value,
+            offeredPrice: this.stepData.parcelDetails.offeredPrice,
+            priceMode: this.stepData.parcelDetails.priceMode,
             shipDate: this.stepData.parcelDetails.shipDate,
             senderPhone: this.stepData.parcelDetails.senderPhone,
             recipientPhone: this.stepData.parcelDetails.recipientPhone,
@@ -489,7 +745,6 @@ export class SendParcelComponent implements OnInit {
         }
       });
     } else {
-      // თუ რაიმე მიზეზით requestId არ არის, უბრალოდ დაბრუნდი
       this.router.navigate(['/profile']);
     }
   }
@@ -502,5 +757,10 @@ export class SendParcelComponent implements OnInit {
   getFormattedPrice(price?: number): string {
     if (!price) return '—';
     return this.parcelService.formatPrice(price);
+  }
+
+  getSizeLabel(size?: ParcelSize): string {
+    const option = this.sizeOptions.find(o => o.id === size);
+    return option ? `${option.icon} ${option.label}` : '';
   }
 }

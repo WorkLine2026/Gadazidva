@@ -1,10 +1,3 @@
-// 📂 src/app/services/pricing.service.ts
-//
-// ფასის პრევიუ ფრონტზე. ფორმულა ზუსტად იმეორებს ბექის utils/pricing.js-ს.
-// საბოლოო ვალიდაციას ყოველთვის ბექი აკეთებს — ეს სერვისი მხოლოდ მყისიერი პრევიუსთვისაა.
-//
-// ტარიფებს და ქალაქების კოორდინატებს ერთხელ იტვირთავს (GET /api/parcels/pricing/config)
-// და მეხსიერებაში ინახავს, ამიტომ ფორმის შევსებისას დამატებითი მოთხოვნები არ იგზავნება.
 
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
@@ -36,12 +29,7 @@ interface PricingConfigResponse {
   coordinates?: CityCoordinates;
 }
 
-/**
- * incomplete — ერთ-ერთი ქალაქი ჯერ არ არის მითითებული
- * same       — საიდან და სად ერთი და იგივეა
- * unknown    — ქალაქი სიაში (კოორდინატებში) ვერ მოიძებნა
- * known      — რეკომენდებული ფასი გამოითვალა
- */
+
 export interface RouteInfo {
   status: 'incomplete' | 'same' | 'unknown' | 'known';
   distanceKm?: number;
@@ -133,7 +121,7 @@ export class PricingService {
     return 2 * R * Math.asin(Math.sqrt(h));
   }
 
-  // ---------- გამოთვლა ----------
+
 
   getRouteInfo(from: string | null | undefined, to: string | null | undefined): RouteInfo {
     const f = (from || '').trim();
@@ -160,11 +148,7 @@ export class PricingService {
     return { status: 'known', distanceKm, recommendedPerKg, maxPerKg };
   }
 
-  /**
-   * სავარაუდო სრული ღირებულება = max(მინიმალური საფასური, წონა × ₾/კგ).
-   * null → ფასი "შეთანხმებითაა" ან მონაცემი არასწორია.
-   * (გამგზავნის მხარეს ტრიპის ბარათზე/დეტალებში გამოსაყენებლად)
-   */
+
   estimateTotal(weightKg: number | null | undefined, pricePerKg: number | null | undefined): number | null {
     const w = Number(weightKg);
     const p = Number(pricePerKg);

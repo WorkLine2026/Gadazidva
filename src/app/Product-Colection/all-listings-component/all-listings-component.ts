@@ -166,6 +166,14 @@ export class AllListingsComponent implements OnInit {
     return count;
   }
 
+  /**
+   * 💰 განცხადების ფასი ფილტრისა და დალაგებისთვის: გამგზავნის მიერ მითითებული
+   * გაგზავნის ფასი (offeredPrice). null → „შეთანხმებით" ან ფასი არ არის.
+   */
+  private getRequestPrice(r: ParcelRequest): number | null {
+    return typeof r.offeredPrice === 'number' ? r.offeredPrice : null;
+  }
+
   applyFilters(): void {
     const f = this.filters;
     const search = f.search.trim().toLowerCase();
@@ -215,12 +223,20 @@ export class AllListingsComponent implements OnInit {
       requests = requests.filter(r => r.weight <= f.maxWeight!);
     }
 
+    // 💰 ფასის ფილტრი: განცხადებებზე offeredPrice, მგზავრობებზე pricePerKg.
+    // „შეთანხმებით" (ფასის გარეშე) ელემენტები ფასის ფილტრის ჩართვისას იმალება.
     if (f.minPrice !== null) {
-      requests = requests.filter(r => r.value >= f.minPrice!);
+      requests = requests.filter(r => {
+        const price = this.getRequestPrice(r);
+        return price !== null && price >= f.minPrice!;
+      });
       trips = trips.filter(t => (t.pricePerKg ?? 0) >= f.minPrice!);
     }
     if (f.maxPrice !== null) {
-      requests = requests.filter(r => r.value <= f.maxPrice!);
+      requests = requests.filter(r => {
+        const price = this.getRequestPrice(r);
+        return price !== null && price <= f.maxPrice!;
+      });
       trips = trips.filter(t => (t.pricePerKg ?? 0) <= f.maxPrice!);
     }
 
@@ -235,13 +251,24 @@ export class AllListingsComponent implements OnInit {
 
   private sortRequests(list: ParcelRequest[], sort: SortOption): ParcelRequest[] {
     const sorted = [...list];
+
+    // „შეთანხმებით" განცხადებები ფასით დალაგებისას ყოველთვის ბოლოში ჩადის
+    const byPrice = (direction: 1 | -1) => (a: ParcelRequest, b: ParcelRequest) => {
+      const pa = this.getRequestPrice(a);
+      const pb = this.getRequestPrice(b);
+      if (pa === null && pb === null) return 0;
+      if (pa === null) return 1;
+      if (pb === null) return -1;
+      return (pa - pb) * direction;
+    };
+
     switch (sort) {
       case 'date-asc':
         return sorted.sort((a, b) => new Date(a.shipDate).getTime() - new Date(b.shipDate).getTime());
       case 'price-asc':
-        return sorted.sort((a, b) => a.value - b.value);
+        return sorted.sort(byPrice(1));
       case 'price-desc':
-        return sorted.sort((a, b) => b.value - a.value);
+        return sorted.sort(byPrice(-1));
       case 'date-desc':
       default:
         return sorted.sort((a, b) => new Date(b.shipDate).getTime() - new Date(a.shipDate).getTime());
@@ -270,9 +297,11 @@ export class AllListingsComponent implements OnInit {
   formatPrice(price?: number): string {
     return this.parcelService.formatPrice(price ?? 0);
   }
+
   goBack(): void {
-  window.history.back();
-}
+    window.history.back();
+  }
+
   readonly newYear = (() => {
     const d = new Date();
     return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 10);

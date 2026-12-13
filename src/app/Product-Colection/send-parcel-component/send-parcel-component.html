@@ -11,7 +11,7 @@
       <div></div>
     </div>
 
-    <!-- ===== PROGRESS STEPS (2 steps only) ===== -->
+    <!-- ===== PROGRESS STEPS ===== -->
     <div class="steps-progress">
       <div class="step-indicator" [class.active]="currentStep === 'details'" [class.completed]="currentStep !== 'details'">
         <div class="step-circle">1</div>
@@ -116,7 +116,7 @@
           <span class="error-text" *ngIf="isFieldInvalid('shipDate')">თარიღის არჩევა აუცილებელია</span>
         </div>
 
-        <!-- Description (What to send) -->
+        <!-- Description -->
         <div class="form-group">
           <label class="form-label">რას გზავნით? (აღწერა)</label>
           <textarea
@@ -129,7 +129,27 @@
           <span class="error-text" *ngIf="isFieldInvalid('description')">აღწერის შევსება აუცილებელია</span>
         </div>
 
-        <!-- Weight & Value -->
+        <!-- ===== ზომა (არასავალდებულო) ===== -->
+        <div class="form-group">
+          <label class="form-label">ნივთის ზომა (არასავალდებულო)</label>
+          <div class="size-grid">
+            <button
+              type="button"
+              class="size-card"
+              *ngFor="let s of sizeOptions"
+              [class.selected]="selectedSize === s.id"
+              (click)="selectSize(s)"
+            >
+              <span class="size-icon">{{ s.icon }}</span>
+              <span class="size-name">{{ s.label }}</span>
+              <span class="size-example">{{ s.example }}</span>
+              <span class="size-weight">~{{ s.avgWeight }} კგ</span>
+            </button>
+          </div>
+          <span class="field-hint">ზომის არჩევისას წონა ავტომატურად ივსება, შეგიძლიათ შეცვალოთ</span>
+        </div>
+
+        <!-- Weight & Item value -->
         <div class="form-row-2">
           <div class="form-group">
             <label class="form-label">მიახლოებითი წონა (კგ)</label>
@@ -141,12 +161,13 @@
               min="0.1"
               step="0.1"
               [class.has-error]="isFieldInvalid('weight')"
+              (input)="onWeightInput()"
             />
             <span class="error-text" *ngIf="isFieldInvalid('weight')">წონა უნდა იყოს მინიმუმ 0.1 კგ</span>
           </div>
 
           <div class="form-group">
-            <label class="form-label">გაგზავნის ღირებულება (₾)</label>
+            <label class="form-label">ნივთის ღირებულება (₾) — არასავალდებულო</label>
             <input
               type="number"
               class="form-input"
@@ -155,8 +176,53 @@
               min="1"
               [class.has-error]="isFieldInvalid('value')"
             />
-            <span class="error-text" *ngIf="isFieldInvalid('value')">ღირებულების მითითება აუცილებელია (უსაფრთხოებისთვის)</span>
+            <span class="error-text" *ngIf="isFieldInvalid('value')">ღირებულება უნდა იყოს 1 - 1,000,000 ₾</span>
           </div>
+        </div>
+
+        <!-- ===== გაგზავნის ფასი ===== -->
+        <div class="form-group price-block">
+          <label class="form-label">გაგზავნის ფასი (₾)</label>
+
+          <div class="price-recommend" *ngIf="recommendation">
+            <span class="price-badge">💡 რეკომენდებული: {{ recommendation.total }} ₾</span>
+            <span class="price-distance">≈ {{ recommendation.distanceKm }} კმ</span>
+            <button
+              type="button"
+              class="link-btn"
+              *ngIf="priceTouched && !priceNegotiable"
+              (click)="resetToRecommended()"
+            >
+              ↺ რეკომენდებულის დაბრუნება
+            </button>
+          </div>
+
+          <div class="price-hint" *ngIf="!recommendation && routeSelected && pricingLoaded">
+            ამ მარშრუტისთვის რეკომენდაცია ვერ გამოითვალა — მიუთითეთ ფასი ან აირჩიეთ „ფასი შეთანხმებით"
+          </div>
+
+          <input
+            type="number"
+            class="form-input"
+            formControlName="offeredPrice"
+            placeholder="მაგ.: 15"
+            min="0.01"
+            step="0.01"
+            [class.has-error]="isFieldInvalid('offeredPrice')"
+            (input)="onPriceInput()"
+          />
+          <span class="error-text" *ngIf="isFieldInvalid('offeredPrice')">მიუთითეთ გაგზავნის ფასი</span>
+
+          <label class="checkbox-row">
+            <input
+              type="checkbox"
+              [checked]="priceNegotiable"
+              (change)="onNegotiableChange($event)"
+            />
+            <span>ფასი შეთანხმებით</span>
+          </label>
+
+          <span class="field-hint">ფასი მიახლოებითია — მძღოლთან წონის დაზუსტებისას შეიძლება შეიცვალოს</span>
         </div>
 
         <!-- Parcel Photos Upload -->
@@ -266,7 +332,6 @@
         <p>გადაამოწმეთ შეყვანილი ინფორმაცია</p>
       </div>
 
-      <!-- SUMMARY CARD -->
       <div class="summary-card">
         <h3 class="summary-title">📦 გზავნილის დეტალები</h3>
 
@@ -290,18 +355,28 @@
           </div>
           <div class="summary-row">
             <span class="summary-label">თარიღი:</span>
-            <span class="summary-value">{{ stepData.parcelDetails?.shipDate ? formatDate(stepData.parcelDetails.shipDate) : '' }}</span>
+            <span class="summary-value">{{ stepData.parcelDetails?.shipDate ? formatDate(stepData.parcelDetails!.shipDate) : '' }}</span>
           </div>
           <div class="summary-row">
             <span class="summary-label">აღწერა:</span>
             <span class="summary-value">{{ stepData.parcelDetails?.description }}</span>
+          </div>
+          <div class="summary-row" *ngIf="stepData.parcelDetails?.size">
+            <span class="summary-label">ზომა:</span>
+            <span class="summary-value">{{ getSizeLabel(stepData.parcelDetails?.size) }}</span>
           </div>
           <div class="summary-row">
             <span class="summary-label">წონა:</span>
             <span class="summary-value">{{ stepData.parcelDetails?.weight }} კგ</span>
           </div>
           <div class="summary-row">
-            <span class="summary-label">სავარაუდო ღირებულება:</span>
+            <span class="summary-label">გაგზავნის ფასი:</span>
+            <span class="summary-value summary-price">
+              {{ stepData.parcelDetails?.priceMode === 'negotiable' ? 'შეთანხმებით' : stepData.parcelDetails?.offeredPrice + ' ₾' }}
+            </span>
+          </div>
+          <div class="summary-row" *ngIf="stepData.parcelDetails?.value">
+            <span class="summary-label">ნივთის ღირებულება:</span>
             <span class="summary-value">{{ stepData.parcelDetails?.value }} ₾</span>
           </div>
           <div class="summary-row">
@@ -315,11 +390,15 @@
         </div>
 
         <div class="info-box">
-          <p>💡 მძღოლები თავად დაგიკავშირდებიან ტრანსპორტირების ღირებულებისა და პირობების შესათანხმებლად.</p>
+          <p *ngIf="stepData.parcelDetails?.priceMode === 'negotiable'">
+            💡 მძღოლები თავად დაგიკავშირდებიან ტრანსპორტირების ღირებულებისა და პირობების შესათანხმებლად.
+          </p>
+          <p *ngIf="stepData.parcelDetails?.priceMode !== 'negotiable'">
+            💡 ფასი მიახლოებითია — მძღოლთან წონისა და პირობების დაზუსტებისას შეიძლება შეიცვალოს.
+          </p>
         </div>
       </div>
 
-      <!-- ACTIONS -->
       <div class="form-actions">
         <button
           type="button"
@@ -350,7 +429,7 @@
         <div class="success-info">
           <p>📱 დაინტერესებული მძღოლები მალე დაგიკავშირდებიან</p>
           <p>💬 შეძლებთ დაკავშირებას როგორც ჩატით, ისე სატელეფონო ზარით</p>
-          <p>💰 ღირებულებაზე შეთანხმება მოხდება პირადი კომუნიკაციისას</p>
+          <p>💰 საბოლოო ღირებულებაზე შეთანხმება მოხდება პირადი კომუნიკაციისას</p>
         </div>
 
         <div class="form-actions">

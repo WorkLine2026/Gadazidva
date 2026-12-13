@@ -4,6 +4,9 @@ import { Observable, Subject, throwError } from 'rxjs';
 import { environment } from '../environment/environment';
 import { SmsVerificationService } from './smsverifikation.service';
 
+export type ParcelSize = 'small' | 'medium' | 'large' | 'xlarge';
+export type PriceMode = 'auto' | 'custom' | 'negotiable';
+
 export interface ParcelDetails {
   value: any;
   to: any;
@@ -11,6 +14,9 @@ export interface ParcelDetails {
   weight: number;
   dimensions?: string;
   description?: string;
+  size?: ParcelSize;
+  offeredPrice?: number | null;
+  priceMode?: PriceMode;
 }
 
 export interface AvailableShipping {
@@ -35,7 +41,11 @@ export interface ParcelRequest {
   shipDate: string;
   description: string;
   weight: number;
-  value: number;
+  value?: number;                 // ნივთის ღირებულება — არასავალდებულო
+  size?: ParcelSize;
+  offeredPrice?: number | null;   // null = შეთანხმებით
+  priceMode?: PriceMode;
+  recommendedPrice?: number | null;
   senderPhone: string;
   recipientPhone: string;
   notes?: string;
@@ -334,7 +344,7 @@ export class ParcelService {
   // ============ PUBLIC REQUESTS (HOME PAGE) ============
 
   /**
-   * ✅ შეცვლილია: transferCache გამორთულია, რომ SSR-ზე მიღებული ძველი
+   * ✅ transferCache გამორთულია, რომ SSR-ზე მიღებული ძველი
    * პასუხი ბრაუზერში არ გამოიყენოს.
    */
   getRecentRequests(): Observable<RequestsResponse> {
@@ -449,7 +459,7 @@ export class ParcelService {
   // ============ PUBLIC TRIPS (HOME PAGE) ============
 
   /**
-   * ✅ შეცვლილია: transferCache გამორთულია.
+   * ✅ transferCache გამორთულია.
    */
   getRecentTrips(): Observable<TripsResponse> {
     return this.http.get<TripsResponse>(
@@ -859,9 +869,6 @@ export class ParcelService {
 
   /**
    * გამგზავნი ითხოვს კონკრეტულ მგზავრობაზე (trip) თავისი ნივთის ჩატვირთვას.
-   * იქმნება TripPickupRequest სტატუსით 'pending' და მძღოლს მიუვა
-   * socket შეტყობინება ("📨 ნივთის შეკვეთის გაგზავნა" ღილაკიდან).
-   *
    * parcelId არასავალდებულოა: თუ არ გადაეცა, სერვერი ირჩევს გამგზავნის
    * ამავე მარშრუტის უახლეს ღია განცხადებას.
    */
@@ -943,9 +950,8 @@ export class ParcelService {
   }
 
   /**
-   * 🐞 გასწორებულია: `new Date('არასწორი')` არ აგდებს შეცდომას, არამედ Invalid Date-ს
-   * აბრუნებს — ამიტომ ძველი try/catch ვერაფერს იჭერდა და გამოდიოდა "NaN.NaN.NaN".
-   * ახლა თარიღს პირდაპირ ვამოწმებთ და არასწორის შემთხვევაში '—' ბრუნდება.
+   * `new Date('არასწორი')` არ აგდებს შეცდომას, არამედ Invalid Date-ს აბრუნებს,
+   * ამიტომ თარიღს პირდაპირ ვამოწმებთ და არასწორის შემთხვევაში '—' ბრუნდება.
    */
   formatDate(dateString: string): string {
     if (!dateString) return '—';
