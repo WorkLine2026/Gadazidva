@@ -132,7 +132,7 @@ export class PickupParcelComponent implements OnInit {
       departureHour: ['', [Validators.required]],
       departureMinute: ['', [Validators.required]],
       availableSpace: ['', [Validators.required, Validators.min(1)]],
-      // 💰 ფასი: ვალიდატორი ითვალისწინებს „შეთანხმებით“ რეჟიმს (ის ველს თიშავს) და ზედა ზღვარს
+      // 💰 ფასი: ვალიდატორი ითვალისწინებს „შეთანხმებით“ რეჟიმს (ის ველს თიშავს) და ზედა ზღვარს (6 ₾/კგ)
       pricePerKg: ['', [this.priceValidator]],
       personalNumber: ['', [Validators.required, Validators.minLength(11), Validators.maxLength(11)]],
       senderPhone: ['', [Validators.required]],
@@ -178,8 +178,7 @@ export class PickupParcelComponent implements OnInit {
       return { priceMin: true };
     }
 
-    const max = this.priceMax;
-    if (max !== null && value > max + 1e-9) {
+    if (value > this.priceMax + 1e-9) {
       return { maxExceeded: true };
     }
 
@@ -195,10 +194,9 @@ export class PickupParcelComponent implements OnInit {
     return this.userNegotiable || this.forceNegotiable;
   }
 
-  /** მაქსიმალური დასაშვები ₾/კგ; null → ზღვარი არ მოქმედებს */
-  get priceMax(): number | null {
-    if (this.routeInfo.status !== 'known') return null;
-    return this.routeInfo.maxPerKg ?? null;
+  /** ✅ მაქსიმალური დასაშვები ₾/კგ (ფიქსირებული 6, მარშრუტისგან დამოუკიდებელი) */
+  get priceMax(): number {
+    return this.pricing.MAX_PRICE_PER_KG;
   }
 
   get recommendedPrice(): number | null {
@@ -207,10 +205,6 @@ export class PickupParcelComponent implements OnInit {
 
   get pricePlaceholder(): string {
     return this.recommendedPrice !== null ? this.recommendedPrice.toFixed(2) : '0.50';
-  }
-
-  get maxMarkupPercent(): number {
-    return this.pricing.config ? this.pricing.config.maxMarkupPercent : 30;
   }
 
   get minTotalCharge(): number {
@@ -326,8 +320,7 @@ export class PickupParcelComponent implements OnInit {
       return `ფასი უნდა იყოს მინიმუმ ${this.MIN_PRICE_PER_KG} ₾/კგ`;
     }
     if (errors['maxExceeded']) {
-      const max = this.priceMax !== null ? this.priceMax.toFixed(2) : '';
-      return `ფასი ვერ იქნება ${max} ₾/კგ-ზე მეტი (რეკომენდებულის +${this.maxMarkupPercent}%)`;
+      return `ფასი ვერ იქნება ${this.priceMax.toFixed(2)} ₾/კგ-ზე მეტი`;
     }
     return 'ფასი არასწორია';
   }

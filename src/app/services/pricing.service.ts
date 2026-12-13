@@ -46,7 +46,7 @@ export interface RouteInfo {
   status: 'incomplete' | 'same' | 'unknown' | 'known';
   distanceKm?: number;
   recommendedPerKg?: number;
-  /** null → ავტომატური ზღვარი გამორთულია (config.enabled = false) */
+  /** მაქსიმალური დასაშვები ფასი ₾/კგ (ფიქსირებული) */
   maxPerKg?: number | null;
 }
 
@@ -54,6 +54,9 @@ export interface RouteInfo {
   providedIn: 'root'
 })
 export class PricingService {
+  /** ✅ მაქსიმალური ფასი კგ-ზე (უნდა ემთხვეოდეს ბექის ABSOLUTE_MAX_PRICE_PER_KG-ს) */
+  readonly MAX_PRICE_PER_KG = 6;
+
   private data: PricingData | null = null;
   private load$?: Observable<PricingData>;
 
@@ -67,7 +70,7 @@ export class PricingService {
     return this.data ? this.data.config : null;
   }
 
-  /** true → მოქმედებს ზედა ზღვარი და უცნობი ქალაქის წესი */
+  /** true → მოქმედებს უცნობი ქალაქის წესი */
   get isLimitEnabled(): boolean {
     return !!this.data && this.data.config.enabled;
   }
@@ -147,11 +150,12 @@ export class PricingService {
     const distanceKm = Math.round(this.haversineKm(a, b) * cfg.roadFactor);
     const raw = distanceKm * cfg.ratePerKgKm;
     const recommendedPerKg = this.round2(
-      Math.max(this.roundToStep(raw, cfg.roundingStep), cfg.minPricePerKg)
+      Math.min(
+        Math.max(this.roundToStep(raw, cfg.roundingStep), cfg.minPricePerKg),
+        this.MAX_PRICE_PER_KG
+      )
     );
-    const maxPerKg = cfg.enabled
-      ? this.round2(recommendedPerKg * (1 + cfg.maxMarkupPercent / 100))
-      : null;
+    const maxPerKg = this.MAX_PRICE_PER_KG;
 
     return { status: 'known', distanceKm, recommendedPerKg, maxPerKg };
   }

@@ -155,7 +155,7 @@
             <span class="error-text" *ngIf="isFieldInvalid('availableSpace')">ადგილი აუცილებელია</span>
           </div>
 
-          <!-- 💰 ფასი კგ-ზე: რეკომენდებული ავტომატურად ივსება, მაგრამ შესაცვლელია -->
+          <!-- 💰 ფასი კგ-ზე: რეკომენდებული ავტომატურად ივსება, მაგრამ შესაცვლელია (მაქს. 6 ₾/კგ) -->
           <div class="form-group">
             <label class="form-label">ფასი (₾/კგ)</label>
             <input
@@ -164,6 +164,7 @@
               formControlName="pricePerKg"
               [placeholder]="pricePlaceholder"
               min="0.1"
+              [max]="priceMax"
               step="0.01"
               [class.has-error]="isFieldInvalid('pricePerKg')"
               (input)="onPriceInput()"
@@ -203,9 +204,9 @@
               <strong class="price-info-value">{{ routeInfo.recommendedPerKg | number:'1.2-2' }} ₾/კგ</strong>
             </div>
 
-            <div class="price-info-row" *ngIf="routeInfo.maxPerKg !== null && routeInfo.maxPerKg !== undefined">
-              <span class="price-info-label">მაქსიმალური დასაშვები (+{{ maxMarkupPercent }}%):</span>
-              <strong class="price-info-value">{{ routeInfo.maxPerKg | number:'1.2-2' }} ₾/კგ</strong>
+            <div class="price-info-row">
+              <span class="price-info-label">მაქსიმალური დასაშვები:</span>
+              <strong class="price-info-value">{{ priceMax | number:'1.2-2' }} ₾/კგ</strong>
             </div>
 
             <div class="price-info-row price-info-muted">
