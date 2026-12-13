@@ -1,11 +1,12 @@
 import { Component, OnInit, ChangeDetectorRef, HostListener, ElementRef } from '@angular/core';
-import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, Validators, ReactiveFormsModule, ValidationErrors, ValidatorFn } from '@angular/forms';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { ParcelService, DriverTrip } from '../../services/Parcel.service';
 import { SmsVerificationService } from '../../services/smsverifikation.service';
 import { Location } from '@angular/common';
 import { MetaPixelService } from '../../services/meta-pixel.service';
+import { PricingService, RouteInfo } from '../../services/pricing.service';
 
 type PickupStep = 'trip-plan' | 'success';
 
@@ -44,6 +45,21 @@ export class PickupParcelComponent implements OnInit {
   imagePreviews: string[] = [];
   imageError: string | null = null;
   isProcessingImages = false; // ✅ compression მიმდინარეობის indicator
+
+  // ============ 💰 ფასის სისტემა ============
+
+  // ბექის ჩვეულებრივი ვალიდაციის ქვედა ზღვარი (enabled-ისგან დამოუკიდებელი)
+  readonly MIN_PRICE_PER_KG = 0.1;
+  // ცოცხალი გამოთვლის მაგალითები (კგ)
+  readonly SAMPLE_WEIGHTS: number[] = [5, 10, 20];
+
+  pricingLoaded = false;
+  routeInfo: RouteInfo = { status: 'incomplete' };
+
+  // მძღოლმა თავად მონიშნა „ფასი შეთანხმებით“
+  userNegotiable = false;
+  // მძღოლმა ხელით შეცვალა ფასი → ავტომატური შევსება აღარ გადაუწერს
+  priceManuallyEdited = false;
 
   readonly GEORGIAN_CITIES_AND_TOWNS = [
     // 1. მსხვილი ქალაქები და რეგიონული ცენტრები
@@ -94,7 +110,8 @@ export class PickupParcelComponent implements OnInit {
     private cdr: ChangeDetectorRef,
     private elementRef: ElementRef,
     private location: Location,
-    private pixel: MetaPixelService
+    private pixel: MetaPixelService,
+    private pricing: PricingService
   ) {}
 
   ngOnInit(): void {
@@ -103,6 +120,7 @@ export class PickupParcelComponent implements OnInit {
       return;
     }
     this.initTripForm();
+    this.loadPricing();
   }
 
   private initTripForm(): void {
@@ -114,23 +132,214 @@ export class PickupParcelComponent implements OnInit {
       departureHour: ['', [Validators.required]],
       departureMinute: ['', [Validators.required]],
       availableSpace: ['', [Validators.required, Validators.min(1)]],
-      // ✅ ფასი სურვილისამებრ — required მოხსნილია (ცარიელზე min ვალიდატორი არ მუშაობს)
-      pricePerKg: ['', [Validators.min(0.1)]],
+      // 💰 ფასი: ვალიდატორი ითვალისწინებს „შეთანხმებით“ რეჟიმს (ის ველს თიშავს) და ზედა ზღვარს
+      pricePerKg: ['', [this.priceValidator]],
       personalNumber: ['', [Validators.required, Validators.minLength(11), Validators.maxLength(11)]],
       senderPhone: ['', [Validators.required]],
       carModel: [''],
       carPlate: [''],
       comments: ['']
     });
+
+    // 💰 მარშრუტის ცვლილებისას რეკომენდებული ფასი თავიდან ითვლება
+    this.tripForm.get('from')!.valueChanges.subscribe(() => this.recalcPricing());
+    this.tripForm.get('to')!.valueChanges.subscribe(() => this.recalcPricing());
+  }
+
+  // ================== 💰 ფასის სისტემა ==================
+
+  private loadPricing(): void {
+    this.pricing.load().subscribe({
+      next: () => {
+        this.pricingLoaded = true;
+        this.recalcPricing();
+      },
+      error: () => {
+        // ტარიფების გარეშეც ფორმა მუშაობს — საბოლოო შემოწმებას ბექი აკეთებს
+        this.pricingLoaded = false;
+      }
+    });
+  }
+
+  // ✅ ფასის ვალიდატორი (property, რომ initTripForm-ში this-ზე წვდომა იყოს)
+  private priceValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
+    const raw = control.value;
+
+    if (raw === '' || raw === null || raw === undefined) {
+      return { required: true };
+    }
+
+    const value = Number(raw);
+    if (!Number.isFinite(value) || value <= 0) {
+      return { invalidPrice: true };
+    }
+
+    if (value < this.MIN_PRICE_PER_KG) {
+      return { priceMin: true };
+    }
+
+    const max = this.priceMax;
+    if (max !== null && value > max + 1e-9) {
+      return { maxExceeded: true };
+    }
+
+    return null;
+  };
+
+  /** true → ქალაქი სიაში არ არის და მოქმედებს ზღვარი: მხოლოდ „შეთანხმებით“ */
+  get forceNegotiable(): boolean {
+    return this.pricingLoaded && this.pricing.isLimitEnabled && this.routeInfo.status === 'unknown';
+  }
+
+  get isNegotiable(): boolean {
+    return this.userNegotiable || this.forceNegotiable;
+  }
+
+  /** მაქსიმალური დასაშვები ₾/კგ; null → ზღვარი არ მოქმედებს */
+  get priceMax(): number | null {
+    if (this.routeInfo.status !== 'known') return null;
+    return this.routeInfo.maxPerKg ?? null;
+  }
+
+  get recommendedPrice(): number | null {
+    return this.routeInfo.status === 'known' ? (this.routeInfo.recommendedPerKg ?? null) : null;
+  }
+
+  get pricePlaceholder(): string {
+    return this.recommendedPrice !== null ? this.recommendedPrice.toFixed(2) : '0.50';
+  }
+
+  get maxMarkupPercent(): number {
+    return this.pricing.config ? this.pricing.config.maxMarkupPercent : 30;
+  }
+
+  get minTotalCharge(): number {
+    return this.pricing.config ? this.pricing.config.minTotalCharge : 5;
+  }
+
+  /** შეყვანილი ფასი (ვალიდური რიცხვი) ან null */
+  get currentPrice(): number | null {
+    if (this.isNegotiable) return null;
+    const control = this.tripForm?.get('pricePerKg');
+    if (!control) return null;
+    const v = Number(control.value);
+    return control.value !== '' && control.value !== null && Number.isFinite(v) && v > 0 ? v : null;
+  }
+
+  get priceDiffersFromRecommended(): boolean {
+    return this.recommendedPrice !== null && this.currentPrice !== this.recommendedPrice;
+  }
+
+  /** ცოცხალი გამოთვლის მაგალითები: წონა → სავარაუდო ჯამი */
+  get sampleTotals(): { weight: number; total: number }[] {
+    const price = this.currentPrice;
+    if (price === null || !this.pricingLoaded) return [];
+
+    return this.SAMPLE_WEIGHTS
+      .map(weight => ({ weight, total: this.pricing.estimateTotal(weight, price) }))
+      .filter((s): s is { weight: number; total: number } => s.total !== null);
+  }
+
+  private recalcPricing(): void {
+    if (!this.pricingLoaded) return;
+
+    const from = this.tripForm.get('from')!.value;
+    const to = this.tripForm.get('to')!.value;
+
+    let info = this.pricing.getRouteInfo(from, to);
+
+    // ❗ სანამ მომხმარებელი ჯერ კიდევ წერს/ირჩევს (dropdown ღიაა), ნახევრად დაწერილი
+    // ტექსტი „უცნობ ქალაქად“ არ უნდა ჩავთვალოთ
+    if (info.status === 'unknown' && (this.showFromDropdown || this.showToDropdown)) {
+      info = { status: 'incomplete' };
+    }
+
+    this.routeInfo = info;
+    this.applyPriceState();
+  }
+
+  private applyPriceState(): void {
+    const control = this.tripForm.get('pricePerKg')!;
+
+    // „შეთანხმებით“ → ველი გამორთულია და ვალიდაციაში არ მონაწილეობს
+    if (this.isNegotiable) {
+      if (control.enabled) {
+        control.setValue('', { emitEvent: false });
+        control.disable({ emitEvent: false });
+      }
+      this.cdr.detectChanges();
+      return;
+    }
+
+    if (control.disabled) {
+      control.enable({ emitEvent: false });
+    }
+
+    const rec = this.recommendedPrice;
+    const isEmpty = control.value === '' || control.value === null;
+
+    if (rec !== null) {
+      // რეკომენდებული ავტომატურად ივსება, სანამ მძღოლს ხელით არ შეუცვლია
+      if (!this.priceManuallyEdited || isEmpty) {
+        control.setValue(rec, { emitEvent: false });
+        this.priceManuallyEdited = false;
+      }
+    } else if (!this.priceManuallyEdited) {
+      control.setValue('', { emitEvent: false });
+    }
+
+    control.updateValueAndValidity({ emitEvent: false });
+    this.cdr.detectChanges();
+  }
+
+  onPriceInput(): void {
+    this.priceManuallyEdited = true;
+  }
+
+  onNegotiableChange(event: Event): void {
+    this.userNegotiable = (event.target as HTMLInputElement).checked;
+    if (!this.userNegotiable) {
+      this.priceManuallyEdited = false;
+    }
+    this.applyPriceState();
+  }
+
+  useRecommendedPrice(): void {
+    const rec = this.recommendedPrice;
+    if (rec === null || this.isNegotiable) return;
+
+    const control = this.tripForm.get('pricePerKg')!;
+    control.setValue(rec);
+    control.markAsDirty();
+    this.priceManuallyEdited = false;
+    this.cdr.detectChanges();
+  }
+
+  priceErrorMessage(): string {
+    const errors = this.tripForm.get('pricePerKg')?.errors;
+    if (!errors) return '';
+
+    if (errors['required']) {
+      return 'მიუთითეთ ფასი ან აირჩიეთ „ფასი შეთანხმებით“';
+    }
+    if (errors['priceMin']) {
+      return `ფასი უნდა იყოს მინიმუმ ${this.MIN_PRICE_PER_KG} ₾/კგ`;
+    }
+    if (errors['maxExceeded']) {
+      const max = this.priceMax !== null ? this.priceMax.toFixed(2) : '';
+      return `ფასი ვერ იქნება ${max} ₾/კგ-ზე მეტი (რეკომენდებულის +${this.maxMarkupPercent}%)`;
+    }
+    return 'ფასი არასწორია';
   }
 
   // ================== "საიდან" ავტოკომპლიტი ==================
 
   onFromInput(event: Event): void {
     const value = (event.target as HTMLInputElement).value;
+    // dropdown ჯერ იხსნება, მერე იცვლება მნიშვნელობა — რომ ფასის გადათვლამ ნახევრად დაწერილი ტექსტი „უცნობად“ არ ჩათვალოს
+    this.showFromDropdown = true;
     this.tripForm.get('from')!.setValue(value);
     this.filteredFromCities = this.filterCities(value);
-    this.showFromDropdown = true;
   }
 
   onFromFocus(): void {
@@ -146,23 +355,24 @@ export class PickupParcelComponent implements OnInit {
   onFromBlur(): void {
     this.showFromDropdown = false;
     this.tripForm.get('from')!.markAsTouched();
+    this.recalcPricing();
   }
 
   selectFromCity(city: string): void {
     const control = this.tripForm.get('from')!;
+    this.showFromDropdown = false;
     control.setValue(city);
     control.markAsDirty();
     control.markAsTouched();
-    this.showFromDropdown = false;
   }
 
   // ================== "სად" ავტოკომპლიტი ==================
 
   onToInput(event: Event): void {
     const value = (event.target as HTMLInputElement).value;
+    this.showToDropdown = true;
     this.tripForm.get('to')!.setValue(value);
     this.filteredToCities = this.filterCities(value);
-    this.showToDropdown = true;
   }
 
   onToFocus(): void {
@@ -175,14 +385,15 @@ export class PickupParcelComponent implements OnInit {
   onToBlur(): void {
     this.showToDropdown = false;
     this.tripForm.get('to')!.markAsTouched();
+    this.recalcPricing();
   }
 
   selectToCity(city: string): void {
     const control = this.tripForm.get('to')!;
+    this.showToDropdown = false;
     control.setValue(city);
     control.markAsDirty();
     control.markAsTouched();
-    this.showToDropdown = false;
   }
 
   // ✅ ფილტრავს ქალაქების სიას შეყვანილი ტექსტის მიხედვით (case-insensitive)
@@ -200,8 +411,12 @@ export class PickupParcelComponent implements OnInit {
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
     if (!this.elementRef.nativeElement.contains(event.target)) {
+      const wasOpen = this.showFromDropdown || this.showToDropdown;
       this.showFromDropdown = false;
       this.showToDropdown = false;
+      if (wasOpen) {
+        this.recalcPricing();
+      }
     }
   }
 
@@ -370,13 +585,15 @@ export class PickupParcelComponent implements OnInit {
     this.errorMessage = null;
     this.cdr.detectChanges();
 
-    // ✅ ფასი სურვილისამებრია — ცარიელის შემთხვევაში undefined იგზავნება
-    const priceRaw = this.tripForm.get('pricePerKg')!.value;
-    const pricePerKg = priceRaw !== null && priceRaw !== '' ? Number(priceRaw) : undefined;
+    // 💰 „შეთანხმებით“ → pricePerKg არ იგზავნება (ბექზე ინახება null-ად).
+    // ფიქსირებულ ფასს ბექი მაინც დამოუკიდებლად გადაამოწმებს.
+    const pricePerKg = this.isNegotiable
+      ? undefined
+      : Number(this.tripForm.get('pricePerKg')!.value);
 
     const tripData: DriverTrip = {
-      from: this.tripForm.get('from')!.value,
-      to: this.tripForm.get('to')!.value,
+      from: String(this.tripForm.get('from')!.value).trim(),
+      to: String(this.tripForm.get('to')!.value).trim(),
       departureDate: this.combineDateAndTime(
         this.tripForm.get('departureDate')!.value,
         this.tripForm.get('departureHour')!.value,

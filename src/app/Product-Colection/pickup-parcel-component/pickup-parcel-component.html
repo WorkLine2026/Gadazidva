@@ -155,20 +155,85 @@
             <span class="error-text" *ngIf="isFieldInvalid('availableSpace')">ადგილი აუცილებელია</span>
           </div>
 
-          <!-- ✅ ფასი — სურვილისამებრ -->
+          <!-- 💰 ფასი კგ-ზე: რეკომენდებული ავტომატურად ივსება, მაგრამ შესაცვლელია -->
           <div class="form-group">
-            <label class="form-label">ფასი (₾) (სურვილისამებრ)</label>
+            <label class="form-label">ფასი (₾/კგ)</label>
             <input
               type="number"
               class="form-input"
               formControlName="pricePerKg"
-              placeholder="0.50"
+              [placeholder]="pricePlaceholder"
               min="0.1"
               step="0.01"
               [class.has-error]="isFieldInvalid('pricePerKg')"
+              (input)="onPriceInput()"
             />
-            <span class="error-text" *ngIf="isFieldInvalid('pricePerKg')">ფასი უნდა იყოს მინიმუმ 0.1 ₾</span>
+
+            <label class="negotiable-toggle" [class.is-forced]="forceNegotiable">
+              <input
+                type="checkbox"
+                [checked]="isNegotiable"
+                [disabled]="forceNegotiable"
+                (change)="onNegotiableChange($event)"
+              />
+              <span>ფასი შეთანხმებით</span>
+            </label>
+
+            <span class="error-text" *ngIf="isFieldInvalid('pricePerKg')">{{ priceErrorMessage() }}</span>
           </div>
+        </div>
+
+        <!-- 💰 ფასის ინფორმაციის ბლოკი: რეკომენდებული და მაქსიმალური ფასი ყოველთვის ჩანს -->
+        <div
+          class="price-info-box"
+          *ngIf="forceNegotiable || routeInfo.status === 'known'"
+          [class.is-warning]="forceNegotiable"
+        >
+          <ng-container *ngIf="forceNegotiable">
+            <p class="price-info-title">⚠️ ფასის ავტომატური გამოთვლა შეუძლებელია</p>
+            <p class="price-info-text">
+              ერთ-ერთი ქალაქი სისტემის სიაში ვერ მოიძებნა, ამიტომ ამ მარშრუტზე ხელმისაწვდომია მხოლოდ
+              „ფასი შეთანხმებით“. ქალაქის სიიდან არჩევის შემთხვევაში ფასი ავტომატურად გამოითვლება.
+            </p>
+          </ng-container>
+
+          <ng-container *ngIf="!forceNegotiable && routeInfo.status === 'known'">
+            <div class="price-info-row">
+              <span class="price-info-label">რეკომენდებული ფასი:</span>
+              <strong class="price-info-value">{{ routeInfo.recommendedPerKg | number:'1.2-2' }} ₾/კგ</strong>
+            </div>
+
+            <div class="price-info-row" *ngIf="routeInfo.maxPerKg !== null && routeInfo.maxPerKg !== undefined">
+              <span class="price-info-label">მაქსიმალური დასაშვები (+{{ maxMarkupPercent }}%):</span>
+              <strong class="price-info-value">{{ routeInfo.maxPerKg | number:'1.2-2' }} ₾/კგ</strong>
+            </div>
+
+            <div class="price-info-row price-info-muted">
+              <span class="price-info-label">მანძილი (სავარაუდო):</span>
+              <span>≈ {{ routeInfo.distanceKm }} კმ</span>
+            </div>
+
+            <button
+              type="button"
+              class="price-reset-btn"
+              *ngIf="!isNegotiable && priceDiffersFromRecommended"
+              (click)="useRecommendedPrice()"
+            >
+              ↺ რეკომენდებული ფასის დაბრუნება
+            </button>
+
+            <p class="price-info-text" *ngIf="isNegotiable">
+              არჩეულია „ფასი შეთანხმებით“ — ფასზე გამგზავნთან თავად შეთანხმდებით.
+            </p>
+
+            <div class="price-samples" *ngIf="sampleTotals.length > 0">
+              <span class="price-info-label">სავარაუდო ღირებულება:</span>
+              <span class="price-sample" *ngFor="let s of sampleTotals">
+                {{ s.weight }} კგ ≈ {{ s.total | number:'1.2-2' }} ₾
+              </span>
+              <span class="price-info-muted">(მინიმალური საფასური {{ minTotalCharge }} ₾)</span>
+            </div>
+          </ng-container>
         </div>
 
         <div class="form-row-2">

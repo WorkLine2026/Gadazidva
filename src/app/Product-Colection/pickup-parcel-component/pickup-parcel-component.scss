@@ -130,6 +130,115 @@
   margin: 0 auto 28px;
 }
 
+// 📂 დაამატეთ pickup-parcel-component.scss-ის ბოლოში (არსებულ სტილებს არ ცვლის).
+// ⚠️ თქვენი scss ფაილი არ მინახავს, ამიტომ ფერები CSS ცვლადებზეა, fallback-ებით.
+// სურვილისამებრ ჩაანაცვლეთ თქვენი design token-ებით ($primary-blue, $secondary-orange და ა.შ.).
+
+.negotiable-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  user-select: none;
+
+  input[type='checkbox'] {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+    accent-color: var(--pricing-accent, #2563eb);
+  }
+
+  &.is-forced {
+    opacity: 0.75;
+    cursor: not-allowed;
+
+    input[type='checkbox'] {
+      cursor: not-allowed;
+    }
+  }
+}
+
+.form-input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.price-info-box {
+  margin: 4px 0 18px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--pricing-border, #bfdbfe);
+  background: var(--pricing-bg, #eff6ff);
+  font-size: 0.92rem;
+  line-height: 1.5;
+
+  &.is-warning {
+    border-color: #fcd34d;
+    background: #fffbeb;
+  }
+
+  .price-info-title {
+    margin: 0 0 4px;
+    font-weight: 700;
+  }
+
+  .price-info-text {
+    margin: 4px 0 0;
+  }
+
+  .price-info-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding: 2px 0;
+  }
+
+  .price-info-value {
+    white-space: nowrap;
+  }
+
+  .price-info-muted {
+    opacity: 0.7;
+    font-size: 0.85rem;
+  }
+
+  .price-reset-btn {
+    margin-top: 8px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--pricing-accent, #2563eb);
+    background: transparent;
+    color: var(--pricing-accent, #2563eb);
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      background: rgba(37, 99, 235, 0.08);
+    }
+  }
+
+  .price-samples {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(0, 0, 0, 0.12);
+  }
+
+  .price-sample {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(37, 99, 235, 0.1);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}
 .step-indicator {
   display: flex;
   flex-direction: column;
