@@ -181,8 +181,8 @@
                 <span class="step" [class.is-done]="offer.driverConfirmedComplete">
                   <i>{{ offer.driverConfirmedComplete ? '✓' : '2' }}</i> მძღოლმა ჩააბარა
                 </span>
-                <span class="step" [class.is-done]="hasMyPhoto(offer, 'delivery')">
-                  <i>{{ hasMyPhoto(offer, 'delivery') ? '✓' : '3' }}</i> ჩემი ფოტო
+                <span class="step" [class.is-done]="hasDriverPhoto(offer, 'delivery')">
+                  <i>{{ hasDriverPhoto(offer, 'delivery') ? '✓' : '3' }}</i> მძღოლის ჩაბარების ფოტო
                 </span>
               </div>
 
@@ -200,10 +200,10 @@
 
               <ng-container *ngIf="offer.driverConfirmedComplete">
                 <button class="btn-accept" (click)="confirmSenderComplete(offer)"
-                  [disabled]="completingOfferId === offer._id || !hasMyPhoto(offer, 'delivery')">
+                  [disabled]="completingOfferId === offer._id || !hasDriverPhoto(offer, 'delivery')">
                   {{ completingOfferId === offer._id ? 'ინახება…' : '✅ ნივთი მივიღე — დადასტურება' }}
                 </button>
-                <p class="hint" *ngIf="!hasMyPhoto(offer, 'delivery')">📷 დადასტურებამდე ატვირთე ჩაბარების ფოტო</p>
+                <p class="hint" *ngIf="!hasDriverPhoto(offer, 'delivery')">📷 მძღოლის ჩაბარების ფოტოს მოლოდინშია</p>
               </ng-container>
             </div>
           </article>
@@ -250,6 +250,7 @@
 
         <div class="stub-grid" *ngIf="!isLoadingRequests && userRequests.length > 0">
           <article class="stub-card" *ngFor="let request of userRequests; let i = index"
+            id="parcel-{{ request._id }}"
             [class.stub-card--editing]="editingRequestId === request._id"
             [style.animation-delay.ms]="i * 60">
 

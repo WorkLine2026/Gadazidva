@@ -689,6 +689,31 @@
 }
 
 // =====================================================
+// 💡 ფასის შენიშვნა (სწრაფი მიმოხილვის ქვეშ)
+// =====================================================
+.price-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: -6px 0 22px;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, var(--orange-soft), #fff8f0);
+  border: 1.5px solid rgba(255, 106, 0, 0.22);
+  border-left: 4px solid var(--orange);
+  border-radius: 16px;
+
+  p {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1.55;
+    color: var(--navy);
+    overflow-wrap: anywhere;
+  }
+}
+
+// =====================================================
 // ინფორმაციის ბადე
 // =====================================================
 .info-grid {
@@ -1336,6 +1361,15 @@
 
   .overview-divider {
     display: block;
+  }
+
+  .price-note {
+    margin: -8px 0 24px;
+    padding: 13px 20px;
+
+    p {
+      font-size: 0.92rem;
+    }
   }
 
   .info-grid {

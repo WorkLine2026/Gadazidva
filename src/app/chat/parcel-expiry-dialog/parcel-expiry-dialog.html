@@ -1,0 +1,30 @@
+@if (dialog.parcelId()) {
+✕
+⏳ განცხადების ვადა
+@if (loading()) {
+იტვირთება...
+
+} @if (unavailable()) {
+{{ errorMessage() }}
+
+დახურვა
+} @if (parcel(); as p) {
+{{ p.from }} → {{ p.to }}
+მიმდინარე გაგზავნის თარიღი: {{ formatDate(p.shipDate) }}
+
+@if (success()) {
+✅ თარიღი წარმატებით შეიცვალა
+
+} @else { ახალი გაგზავნის თარიღი 
+mm/dd/yyyy
+ @if (errorMessage()) {
+{{ errorMessage() }}
+
+}
+გაუქმება {{ saving() ? 'ინახება...' : 'შენახვა' }}
+} } @if (!loading() && !parcel() && !unavailable() && errorMessage()) {
+{{ errorMessage() }}
+
+დახურვა
+}
+}

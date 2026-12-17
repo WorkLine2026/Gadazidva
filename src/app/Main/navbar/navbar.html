@@ -45,32 +45,51 @@
 
       <ul class="notification-dropdown__list" *ngIf="notifications.length > 0; else emptyNotifications">
         <li *ngFor="let item of notifications; trackBy: trackByIndex">
-          <button type="button" class="notification-item" (click)="onNotificationClick(item)">
-            <span
-              class="notification-item__icon"
-              [ngClass]="'notification-item__icon--' + accentFor(item.type)"
-              aria-hidden="true">
-              <ng-container [ngSwitch]="iconFor(item.type)">
-                <ng-container *ngSwitchCase="'box'">▣</ng-container>
-                <ng-container *ngSwitchCase="'check'">✓</ng-container>
-                <ng-container *ngSwitchCase="'x'">×</ng-container>
-                <ng-container *ngSwitchCase="'flag'">⚑</ng-container>
-                <ng-container *ngSwitchCase="'truck'">▰</ng-container>
-                <ng-container *ngSwitchCase="'chat'">◌</ng-container>
-                <ng-container *ngSwitchDefault>●</ng-container>
-              </ng-container>
-            </span>
+          <div class="notification-entry" [class.notification-entry--expanded]="isNotificationExpanded(item)">
+            <button
+              type="button"
+              class="notification-item"
+              [attr.aria-expanded]="isNotificationExpanded(item)"
+              (click)="onNotificationClick(item)">
+              <span
+                class="notification-item__icon"
+                [ngClass]="'notification-item__icon--' + accentFor(item.type)"
+                aria-hidden="true">
+                <ng-container [ngSwitch]="iconFor(item.type)">
+                  <ng-container *ngSwitchCase="'box'">▣</ng-container>
+                  <ng-container *ngSwitchCase="'check'">✓</ng-container>
+                  <ng-container *ngSwitchCase="'x'">×</ng-container>
+                  <ng-container *ngSwitchCase="'flag'">⚑</ng-container>
+                  <ng-container *ngSwitchCase="'truck'">▰</ng-container>
+                  <ng-container *ngSwitchCase="'chat'">◌</ng-container>
+                  <ng-container *ngSwitchCase="'clock'">⏳</ng-container>
+                  <ng-container *ngSwitchCase="'trash'">🗑</ng-container>
+                  <ng-container *ngSwitchDefault>●</ng-container>
+                </ng-container>
+              </span>
 
-            <span class="notification-item__body">
-              <strong>{{ item.title }}</strong>
-              <span class="notification-item__text">{{ item.body }}</span>
-              <small>{{ timeAgo(item) }}</small>
-            </span>
+              <span class="notification-item__body">
+                <strong>{{ item.title }}</strong>
+                <span class="notification-item__text" *ngIf="!isNotificationExpanded(item)">{{ item.body }}</span>
+                <small>{{ timeAgo(item) }}</small>
+              </span>
 
-            <span class="notification-item__dot" *ngIf="isUnread(item)">
-              <span class="sr-only">წაუკითხავი</span>
-            </span>
-          </button>
+              <span class="notification-item__dot" *ngIf="isUnread(item)">
+                <span class="sr-only">წაუკითხავი</span>
+              </span>
+            </button>
+
+            <div class="notification-item__details" *ngIf="isNotificationExpanded(item)">
+              <p>{{ item.body }}</p>
+              <button
+                type="button"
+                class="notification-item__action"
+                *ngIf="notificationActionLabel(item) as actionLabel"
+                (click)="onNotificationAction(item, $event)">
+                {{ actionLabel }}
+              </button>
+            </div>
+          </div>
         </li>
       </ul>
 
@@ -237,3 +256,5 @@
 
   <div class="nav-backdrop" [class.nav-backdrop--visible]="isMenuOpen" (click)="closeMenu()" aria-hidden="true"></div>
 </nav>
+<app-parcel-expiry-dialog></app-parcel-expiry-dialog>
+

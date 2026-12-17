@@ -4,8 +4,14 @@
     <div class="hp__head">
       <span class="hp__title">{{ s.label }}</span>
       <span class="hp__badge" *ngIf="hasPhoto(s.key, role)">✓ ატვირთულია</span>
-      <span class="hp__badge hp__badge--warn" *ngIf="!hasPhoto(s.key, role) && !readonly && s.key === 'delivery'">
-        საჭიროა დასადასტურებლად
+      <span class="hp__badge hp__badge--warn" *ngIf="!readonly && s.key === 'delivery' && role === 'driver' && !hasPhoto('delivery', 'driver')">
+        მძღოლის ფოტო საჭიროა
+      </span>
+      <span class="hp__badge hp__badge--warn" *ngIf="!readonly && s.key === 'delivery' && role === 'sender' && !hasPhoto('delivery', 'driver')">
+        მძღოლის ფოტოს მოლოდინში
+      </span>
+      <span class="hp__badge" *ngIf="s.key === 'delivery' && hasPhoto('delivery', 'driver')">
+        მძღოლის ფოტო ატვირთულია
       </span>
     </div>
 
@@ -30,7 +36,7 @@
       </div>
     </div>
 
-    <ng-container *ngIf="!readonly">
+    <ng-container *ngIf="canUpload(s.key)">
       <label class="hp__btn" [class.hp__btn--disabled]="!!uploading">
         {{ uploading === s.key ? 'იტვირთება…' : '📷 გადაუღე ფოტო' }}
         <input

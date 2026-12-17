@@ -428,6 +428,7 @@
           <div class="overview-divider"></div>
 
 
+          <!-- 🆕 გაგზავნის ფასი (ადრე აქ ნივთის ღირებულება იყო) -->
           <div class="overview-item">
 
             <span class="overview-icon orange-overview">
@@ -437,11 +438,11 @@
             <div>
 
               <span class="overview-label">
-                გაგზავნის ღირებულება
+                გაგზავნის ფასი
               </span>
 
               <strong>
-                {{ originalRequest.value }} ₾
+                {{ priceLabel }}
               </strong>
 
             </div>
@@ -472,6 +473,17 @@
 
           </div>
 
+        </div>
+
+
+        <!-- 🆕 ფასის შენიშვნა -->
+        <div class="price-note">
+          <p *ngIf="isPriceNegotiable">
+            💡 ტრანსპორტირების ღირებულებაზე მხარეები პირადად შეთანხმდებიან.
+          </p>
+          <p *ngIf="!isPriceNegotiable">
+            💡 ფასი მიახლოებითია — მძღოლთან წონისა და პირობების დაზუსტებისას შეიძლება შეიცვალოს.
+          </p>
         </div>
 
 
@@ -662,10 +674,45 @@
               </div>
 
 
-              <div class="detail-item">
+              <!-- 🆕 ზომა -->
+              <div
+                class="detail-item"
+                *ngIf="originalRequest.size">
 
                 <span class="label">
-                  ღირებულება
+                  ზომა
+                </span>
+
+                <span class="value">
+                  {{ getSizeLabel(originalRequest.size) }}
+                </span>
+
+              </div>
+
+
+              <!-- 🆕 რეკომენდებული ფასი (მხოლოდ თუ გამგზავნმა სხვა ფასი მიუთითა ან „შეთანხმებით" აირჩია) -->
+              <div
+                class="detail-item"
+                *ngIf="originalRequest.recommendedPrice && originalRequest.priceMode !== 'auto'">
+
+                <span class="label">
+                  რეკომენდებული ფასი
+                </span>
+
+                <span class="value">
+                  {{ originalRequest.recommendedPrice }} ₾
+                </span>
+
+              </div>
+
+
+              <!-- 🆕 ნივთის ღირებულება — არასავალდებულოა, ამიტომ მხოლოდ შევსებულზე ჩანს -->
+              <div
+                class="detail-item"
+                *ngIf="originalRequest.value">
+
+                <span class="label">
+                  ნივთის ღირებულება
                 </span>
 
                 <span class="value">

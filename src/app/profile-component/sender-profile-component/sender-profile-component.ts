@@ -4,7 +4,7 @@ import {
   ElementRef, Renderer2, PLATFORM_ID, Inject
 } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -107,6 +107,8 @@ export class SenderProfileComponent implements OnInit, OnDestroy {
 
   // ✏️ რომელი განცხადება რედაქტირდება ამჟამად (ბარათი ფორმად გადაიქცევა)
   editingRequestId: string | null = null;
+  private requestedRequestEditId: string | null = null;
+  private requestsLoaded = false;
 
   showConversations = false;
   showChatModal = false;
@@ -172,6 +174,7 @@ export class SenderProfileComponent implements OnInit, OnDestroy {
   constructor(
     private fb: FormBuilder,
     private router: Router,
+    private route: ActivatedRoute,
     private smsService: SmsVerificationService,
     private parcelService: ParcelService,
     private socketService: SocketNotificationService,
@@ -224,6 +227,18 @@ export class SenderProfileComponent implements OnInit, OnDestroy {
       this.router.navigate(['/login']);
       return;
     }
+
+    this.route.queryParamMap
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(params => {
+        const requestId = params.get('editParcel');
+        if (!requestId) return;
+
+        this.requestedRequestEditId = requestId;
+        this.tab = 'requests';
+        this.tabChosen = true;
+        if (this.requestsLoaded) this.openRequestedRequestEdit();
+      });
 
     this.loadUserData();
 
@@ -394,6 +409,8 @@ export class SenderProfileComponent implements OnInit, OnDestroy {
       next: (res: any) => {
         this.isLoadingRequests = false;
         this.userRequests = res.success && res.requests ? res.requests : [];
+        this.requestsLoaded = true;
+        this.openRequestedRequestEdit();
 
         // თუ რედაქტირებადი განცხადება აღარ არის pending ან აღარ არსებობს — ფორმას ვხურავთ
         if (this.editingRequestId) {
@@ -408,6 +425,7 @@ export class SenderProfileComponent implements OnInit, OnDestroy {
       error: (err) => {
         this.isLoadingRequests = false;
         this.userRequests = [];
+        this.requestsLoaded = true;
         console.error('Error loading requests:', err);
         this.cdr.detectChanges();
       }
@@ -521,8 +539,8 @@ export class SenderProfileComponent implements OnInit, OnDestroy {
   }
 
   confirmSenderComplete(offer: PickupOffer): void {
-    if (!this.hasMyPhoto(offer, 'delivery')) {
-      this.showToast('📷 დადასტურებამდე გადაუღე ჩაბარების ფოტო', 'err');
+    if (!this.hasDriverPhoto(offer, 'delivery')) {
+      this.showToast('📷 მძღოლის ჩაბარების ფოტოს მოლოდინშია', 'err');
       return;
     }
 
@@ -556,6 +574,10 @@ export class SenderProfileComponent implements OnInit, OnDestroy {
   // ============================================================
   hasMyPhoto(offer: PickupOffer, stage: 'pickup' | 'delivery'): boolean {
     return !!offer.handoverPhotos?.some(p => p.stage === stage && p.by === 'sender');
+  }
+
+  hasDriverPhoto(offer: PickupOffer, stage: 'pickup' | 'delivery'): boolean {
+    return !!offer.handoverPhotos?.some(p => p.stage === stage && p.by === 'driver');
   }
 
   onPhotosChanged(offer: PickupOffer, photos: HandoverPhoto[]): void {
@@ -931,6 +953,33 @@ export class SenderProfileComponent implements OnInit, OnDestroy {
     if (!request._id) return;
     this.editingRequestId = request._id;
     this.cdr.detectChanges();
+  }
+
+  private openRequestedRequestEdit(): void {
+    const requestId = this.requestedRequestEditId;
+    if (!requestId) return;
+
+    const request = this.userRequests.find(item => item._id === requestId);
+    this.requestedRequestEditId = null;
+
+    if (!request || !this.canEditRequest(request)) {
+      this.showToast('ამ განცხადების თარიღის შეცვლა აღარ შეიძლება', 'err');
+      return;
+    }
+
+    this.tab = 'requests';
+    this.tabChosen = true;
+    this.editingRequestId = requestId;
+    this.cdr.detectChanges();
+
+    if (this.isBrowser) {
+      requestAnimationFrame(() => {
+        document.getElementById(`parcel-${requestId}`)?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center'
+        });
+      });
+    }
   }
 
   closeEditRequest(): void {

@@ -32,8 +32,7 @@ const MAX_VISIBLE_TOASTS = 4;
 })
 export class Pushnofication implements OnInit, OnDestroy {
 
-  // ⚠️ შეცვლილია plain array-დან signal-ზე — Zoneless Angular-ში
-  // (ng-version 22.1.4) plain property-ის მუტაცია არ იწვევს
+  // ⚠️ Zoneless Angular-ში plain property-ის მუტაცია არ იწვევს
   // ავტომატურ re-render-ს. signal.update()/set() კი იწვევს.
   readonly toasts = signal<ToastItem[]>([]);
 
@@ -49,7 +48,9 @@ export class Pushnofication implements OnInit, OnDestroy {
     // ვისმენთ მხოლოდ ზოგად შეტყობინებებს: მოთხოვნა, დასტური, უარყოფა და ა.შ.
     this.toastSub = this.notificationService
       .getNotificationToast()
-      .subscribe(data => this.pushToast(data));
+      .subscribe(data => {
+        this.pushToast(data);
+      });
   }
 
   ngOnDestroy(): void {
@@ -68,7 +69,7 @@ export class Pushnofication implements OnInit, OnDestroy {
       id,
       data,
       startedAt: Date.now(),
-      remaining: TOAST_LIFETIME_MS,
+      remaining: ['parcel_expiring', 'parcel_expired', 'trip_expiring', 'trip_expired'].includes(data.type) ? 60_000 : TOAST_LIFETIME_MS,
       timeoutRef: null,
       paused: false
     };
@@ -122,13 +123,24 @@ export class Pushnofication implements OnInit, OnDestroy {
   }
 
   /**
-   * ⚠️ ეს არის ნაგულისხმევი ნავიგაცია — ამჟამად ყველა ტიპი პროფილზე
-   * (`/profile`) გადადის, სადაც "შემოსული მოთხოვნები" და "მიმდინარე
-   * მიწოდებები" ჩანს. საჭიროების შემთხვევაში დაამატეთ ცალკე route
-   * თითოეული ტიპისთვის (მაგ. requestId/offerId/tripId param-ებით).
+   * ვადის შეტყობინებაზე დაჭერისას იხსნება ზუსტად შესაბამისი განცხადების რედაქტირება.
    */
   private navigateFor(data: NotificationData): void {
-    if (data.type === 'message') {
+    if (data.type === 'message' || data.type === 'parcel_deleted' || data.type === 'trip_deleted') {
+      return;
+    }
+
+    if (data.type === 'parcel_expiring' || data.type === 'parcel_expired') {
+      this.router.navigate(['/senderProfile'], {
+        queryParams: data.parcelId ? { editParcel: data.parcelId } : undefined
+      });
+      return;
+    }
+
+    if (data.type === 'trip_expiring' || data.type === 'trip_expired') {
+      this.router.navigate(['/driverProfile'], {
+        queryParams: data.tripId ? { editTrip: data.tripId } : undefined
+      });
       return;
     }
 
@@ -149,6 +161,14 @@ export class Pushnofication implements OnInit, OnDestroy {
         return 'x';
       case 'pickup_offer_driver_completed':
         return 'flag';
+      case 'parcel_expiring':
+      case 'parcel_expired':
+      case 'trip_expiring':
+      case 'trip_expired':
+        return 'clock';
+      case 'parcel_deleted':
+      case 'trip_deleted':
+        return 'trash';
       case 'trip':
         return 'truck';
       case 'message':
@@ -162,6 +182,8 @@ export class Pushnofication implements OnInit, OnDestroy {
     switch (type) {
       case 'pickup_offer':
       case 'trip_pickup_request':
+      case 'parcel_expiring':
+      case 'trip_expiring':
         return 'orange';
       case 'pickup_offer_accepted':
       case 'trip_pickup_request_accepted':
@@ -169,6 +191,9 @@ export class Pushnofication implements OnInit, OnDestroy {
         return 'teal';
       case 'pickup_offer_rejected':
       case 'trip_pickup_request_rejected':
+      case 'parcel_expired':
+      case 'trip_expired':
+      case 'trip_deleted':
         return 'red';
       default:
         return 'navy';

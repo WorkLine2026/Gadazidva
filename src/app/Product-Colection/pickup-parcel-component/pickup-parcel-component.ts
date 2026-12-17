@@ -585,14 +585,18 @@ export class PickupParcelComponent implements OnInit {
       ? undefined
       : Number(this.tripForm.get('pricePerKg')!.value);
 
+    const departureHour = String(this.tripForm.get('departureHour')!.value).padStart(2, '0');
+    const departureMinute = String(this.tripForm.get('departureMinute')!.value).padStart(2, '0');
+
     const tripData: DriverTrip = {
       from: String(this.tripForm.get('from')!.value).trim(),
       to: String(this.tripForm.get('to')!.value).trim(),
       departureDate: this.combineDateAndTime(
         this.tripForm.get('departureDate')!.value,
-        this.tripForm.get('departureHour')!.value,
-        this.tripForm.get('departureMinute')!.value
+        departureHour,
+        departureMinute
       ),
+      departureTime: `${departureHour}:${departureMinute}`,
       availableSpace: Number(this.tripForm.get('availableSpace')!.value),
       pricePerKg: pricePerKg,
       personalNumber: this.tripForm.get('personalNumber')!.value,
@@ -655,7 +659,7 @@ export class PickupParcelComponent implements OnInit {
 
   // ✅ თარიღი + საათი + წუთი => "YYYY-MM-DDTHH:mm"
   private combineDateAndTime(date: string, hour: string, minute: string): string {
-    return `${date}T${hour}:${minute}`;
+    return new Date(`${date}T${hour}:${minute}:00+04:00`).toISOString();
   }
 
   private markFormAsTouched(): void {
@@ -687,3 +691,4 @@ export class PickupParcelComponent implements OnInit {
     this.router.navigate(['/profile']);
   }
 }
+

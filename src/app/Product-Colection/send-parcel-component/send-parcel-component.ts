@@ -2,12 +2,10 @@ import { Component, OnInit, OnDestroy, ChangeDetectorRef, HostListener, ElementR
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
 import { Subscription } from 'rxjs';
 import { ParcelService, ParcelRequest, ParcelSize, PriceMode } from '../../services/Parcel.service';
 import { SmsVerificationService } from '../../services/smsverifikation.service';
 import { MetaPixelService } from '../../services/meta-pixel.service';
-import { environment } from '../../environment/environment';
 
 type SendStep = 'details' | 'confirmation' | 'success';
 
@@ -34,11 +32,7 @@ interface PriceRecommendation {
 }
 
 interface PricingConfig {
-  ratePerKgKm: number;
   roadFactor: number;
-  minPricePerKg: number;
-  minTotalCharge: number;
-  roundingStep: number;
 }
 
 interface SendParcelPayload extends Omit<ParcelRequest, 'value'> {
@@ -135,7 +129,6 @@ export class SendParcelComponent implements OnInit, OnDestroy {
   constructor(
     private fb: FormBuilder,
     private router: Router,
-    private http: HttpClient,
     private parcelService: ParcelService,
     private smsService: SmsVerificationService,
     private cdr: ChangeDetectorRef,
@@ -152,7 +145,7 @@ export class SendParcelComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.loadPricingConfig();
+    this.initializePricing();
 
     // ფასს ვითვლით მხოლოდ მაშინ, როცა from / to / weight შეიცვალა
     this.formSub = this.detailsForm.valueChanges.subscribe(() => {
@@ -187,25 +180,48 @@ export class SendParcelComponent implements OnInit, OnDestroy {
 
   // ================== ფასის გამოთვლა ==================
 
-  private loadPricingConfig(): void {
-    this.http
-      .get<any>(`${environment.apiUrl}/parcels/pricing/config`, { transferCache: false })
-      .subscribe({
-        next: (res) => {
-          if (res?.success && res.config) {
-            this.pricingConfig = res.config;
-            this.cityCoords = res.coordinates || {};
-          }
-          this.pricingLoaded = true;
-          this.recalcPrice();
-          this.cdr.detectChanges();
-        },
-        error: (err) => {
-          console.error('Pricing config load error:', err);
-          this.pricingLoaded = true;
-          this.cdr.detectChanges();
-        }
-      });
+  private initializePricing(): void {
+    // რეკომენდაცია ლოკალურად ითვლება; backend-ში pricing/config endpoint არ არსებობს.
+    // უცნობ ქალაქზე რეკომენდაციას არ ვქმნით და მომხმარებელს ფასის ხელით მითითება შეუძლია.
+    this.pricingConfig = { roadFactor: 1.25 };
+    this.cityCoords = {
+      'თბილისი': [41.7225, 44.7925],
+      'ბათუმი': [41.6458, 41.6417],
+      'ქუთაისი': [42.2717, 42.7056],
+      'რუსთავი': [41.5436, 45.0117],
+      'გორი': [41.9817, 44.1124],
+      'ზუგდიდი': [42.5081, 41.8725],
+      'ფოთი': [42.15, 41.6667],
+      'ხაშური': [41.9975, 43.5986],
+      'მარნეული': [41.4872, 44.7981],
+      'ახალციხე': [41.6389, 42.9861],
+      'ზესტაფონი': [42.1083, 43.0417],
+      'ოზურგეთი': [41.923, 42.005],
+      'ტყიბული': [42.3503, 42.9983],
+      'სამტრედია': [42.1625, 42.3417],
+      'სენაკი': [42.2689, 42.0678],
+      'წყალტუბო': [42.3264, 42.6006],
+      'თელავი': [41.9169, 45.4764],
+      'გარდაბანი': [41.4608, 45.0894],
+      'ქობულეთი': [41.8111, 41.7753],
+      'ხონი': [42.3264, 42.4228],
+      'ჭიათურა': [42.2894, 43.2836],
+      'კასპი': [41.9244, 44.4189],
+      'ბორჯომი': [41.8417, 43.3828],
+      'ყვარელი': [41.9514, 45.8183],
+      'საგარეჯო': [41.7369, 45.3258],
+      'დედოფლისწყარო': [41.4639, 46.1111],
+      'ლანჩხუთი': [42.0875, 42.0361],
+      'ახმეტა': [42.0344, 45.2111],
+      'ბოლნისი': [41.4494, 44.5419],
+      'ახალქალაქი': [41.4056, 43.4861],
+      'საჩხერე': [42.3397, 43.4047],
+      'სოხუმი': [43.0036, 41.0192],
+      'გაგრა': [43.2808, 40.2669],
+      'ცხინვალი': [42.2257, 43.9701]
+    };
+    this.pricingLoaded = true;
+    this.recalcPrice();
   }
 
   private recalcPrice(): void {

@@ -14,6 +14,8 @@ $green:         #1fa463;
 $green-soft:    #e3f6ec;
 $purple:        #6d4fd8;
 $purple-soft:   #efeafc;
+$red:           #e5484d;
+$red-soft:      #fdeaea;
 $text:          #1b2a4e;
 $muted:         #6b7796;
 $line:          #e4eaf6;
@@ -370,7 +372,7 @@ $font: 'Noto Sans Georgian', 'BPG Nino Mtavruli', 'Segoe UI', system-ui, sans-se
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .error-card {
-  border-top: 5px solid #e5484d;
+  border-top: 5px solid $red;
 }
 
 // -------------------------------------------------------------
@@ -678,6 +680,127 @@ $font: 'Noto Sans Georgian', 'BPG Nino Mtavruli', 'Segoe UI', system-ui, sans-se
     align-items: flex-start;
 
     .value { text-align: left; font-weight: 600; line-height: 1.6; }
+  }
+}
+
+// -------------------------------------------------------------
+//  💰 PRICE INFO BOX — ფასის დეტალები (რეკომენდებული, მაქსიმალური,
+//  მანძილი, სავარაუდო ღირებულება)
+// -------------------------------------------------------------
+.price-info-box {
+  margin-top: 18px;
+  padding: 16px 18px;
+  border-radius: $radius-sm;
+  background: $blue-soft;
+  border: 1px solid rgba($blue, 0.22);
+
+  // „შეთანხმებით“ — თბილი ფონი
+  &.is-negotiable {
+    background: $orange-soft;
+    border-color: rgba($orange, 0.28);
+  }
+
+  .price-info-title {
+    margin: 0 0 6px;
+    font-size: 15px;
+    font-weight: 800;
+    color: $navy;
+  }
+
+  .price-info-text {
+    margin: 0 0 6px;
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: $text;
+
+    strong { color: $navy; font-weight: 800; }
+
+    &:last-child { margin-bottom: 0; }
+  }
+
+  .price-info-muted {
+    font-size: 13px;
+    color: $muted;
+  }
+
+  .price-info-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    font-size: 14px;
+    color: $text;
+
+    &.price-info-muted { color: $muted; font-size: 13px; }
+  }
+
+  .price-info-label {
+    color: $muted;
+    font-size: 13.5px;
+  }
+
+  .price-info-value {
+    font-size: 17px;
+    font-weight: 900;
+    color: $blue;
+  }
+
+  // 👍 ტეგი: იაფია / რეკომენდებულია / ძვირია
+  .price-tag {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: $green-soft;
+    color: $green;
+    font-size: 12px;
+    font-weight: 800;
+
+    &--above {
+      background: $red-soft;
+      color: $red;
+    }
+  }
+
+  // სავარაუდო ღირებულება: 5 / 10 / 20 კგ
+  .price-samples {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px dashed rgba($blue, 0.3);
+
+    .price-info-label {
+      flex: 0 0 100%;
+      font-weight: 700;
+      color: $navy;
+    }
+
+    .price-info-muted {
+      flex: 0 0 100%;
+    }
+  }
+
+  .price-sample {
+    padding: 5px 12px;
+    border-radius: 10px;
+    background: #fff;
+    border: 1px solid $line;
+    box-shadow: $shadow-soft;
+    font-size: 13px;
+    font-weight: 800;
+    color: $navy;
+  }
+
+  @include mobile {
+    padding: 14px;
+
+    .price-info-row {
+      flex-wrap: wrap;
+    }
   }
 }
 
@@ -1094,7 +1217,10 @@ $font: 'Noto Sans Georgian', 'BPG Nino Mtavruli', 'Segoe UI', system-ui, sans-se
     z-index: 1100;
   }
 }
-// 🔔 TOAST
+
+// -------------------------------------------------------------
+//  🔔 TOAST
+// -------------------------------------------------------------
 .toast {
   position: fixed;
   left: 50%;

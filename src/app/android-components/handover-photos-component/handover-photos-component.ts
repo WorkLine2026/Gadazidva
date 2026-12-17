@@ -49,6 +49,10 @@ export class HandoverPhotosComponent {
     return this.photosOf(stage, by).length > 0;
   }
 
+  canUpload(stage: Stage): boolean {
+    return !this.readonly && (stage === 'pickup' || this.role === 'driver');
+  }
+
   formatTime(dateString: string): string {
     if (!dateString) return '';
     const d = new Date(dateString);
@@ -56,6 +60,8 @@ export class HandoverPhotosComponent {
   }
 
   async onSelect(event: Event, stage: Stage): Promise<void> {
+    if (!this.canUpload(stage)) return;
+
     const input = event.target as HTMLInputElement;
     let files = Array.from(input.files ?? []);
     input.value = '';

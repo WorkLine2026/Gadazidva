@@ -4,7 +4,7 @@ import {
   ElementRef, Renderer2, PLATFORM_ID, Inject
 } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -102,6 +102,8 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
 
   // ✏️ რომელი მგზავრობა რედაქტირდება ამჟამად (ბარათი ფორმად გადაიქცევა)
   editingTripId: string | null = null;
+  private requestedTripEditId: string | null = null;
+  private tripsLoaded = false;
 
   showConversations = false;
   showChatModal = false;
@@ -183,6 +185,7 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
   constructor(
     private fb: FormBuilder,
     private router: Router,
+    private route: ActivatedRoute,
     private smsService: SmsVerificationService,
     private parcelService: ParcelService,
     private socketService: SocketNotificationService,
@@ -234,6 +237,18 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
       this.router.navigate(['/login']);
       return;
     }
+
+    this.route.queryParamMap
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(params => {
+        const tripId = params.get('editTrip');
+        if (!tripId) return;
+
+        this.requestedTripEditId = tripId;
+        this.tab = 'trips';
+        this.tabChosen = true;
+        if (this.tripsLoaded) this.openRequestedTripEdit();
+      });
 
     this.loadUserData();
 
@@ -415,6 +430,8 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
       next: (res: any) => {
         this.isLoadingTrips = false;
         this.driverTrips = res.success && res.trips ? res.trips : [];
+        this.tripsLoaded = true;
+        this.openRequestedTripEdit();
 
         // თუ რედაქტირებადი მგზავრობა აღარ არსებობს ან დასრულდა/გაუქმდა — ფორმას ვხურავთ
         if (this.editingTripId) {
@@ -429,6 +446,7 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
       error: (err) => {
         this.isLoadingTrips = false;
         this.driverTrips = [];
+        this.tripsLoaded = true;
         this.editingTripId = null;
         console.error('Error loading driver trips:', err);
         this.cdr.detectChanges();
@@ -828,6 +846,10 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
   hasMyPhoto(offer: PickupOffer, stage: 'pickup' | 'delivery'): boolean {
     const me = this.myRoleIn(offer);
     return !!offer.handoverPhotos?.some(p => p.stage === stage && p.by === me);
+  }
+
+  hasPhotoBy(offer: PickupOffer, stage: 'pickup' | 'delivery', by: 'driver' | 'sender'): boolean {
+    return !!offer.handoverPhotos?.some(p => p.stage === stage && p.by === by);
   }
 
   onPhotosChanged(offer: PickupOffer, photos: HandoverPhoto[]): void {
@@ -1243,6 +1265,32 @@ export class DriverProfileComponent implements OnInit, OnDestroy {
     this.router.navigate(['/trip', tripId]);
   }
 
+  private openRequestedTripEdit(): void {
+    const tripId = this.requestedTripEditId;
+    if (!tripId) return;
+
+    const trip = this.driverTrips.find(item => item._id === tripId);
+    this.requestedTripEditId = null;
+
+    if (!trip || !this.canEditTrip(trip)) {
+      this.showToast('ეს მგზავრობა ვეღარ რედაქტირდება', 'err');
+      return;
+    }
+
+    this.tab = 'trips';
+    this.tabChosen = true;
+    this.editingTripId = tripId;
+    this.cdr.detectChanges();
+
+    if (this.isBrowser) {
+      requestAnimationFrame(() => {
+        document.getElementById(`trip-${tripId}`)?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center'
+        });
+      });
+    }
+  }
   // ============================================================
   // ✏️ მგზავრობის რედაქტირება (ბარათი ფორმად გადაიქცევა)
   // ============================================================

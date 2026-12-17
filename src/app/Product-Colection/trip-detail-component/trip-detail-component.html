@@ -206,10 +206,69 @@
                 <span class="label">ნომერი</span>
                 <span class="value">{{ trip.carPlate || '—' }}</span>
               </div>
+              <div class="detail-item" *ngIf="trip.createdAt">
+                <span class="label">განთავსდა</span>
+                <span class="value">{{ formatDateTime(trip.createdAt) }}</span>
+              </div>
               <div class="detail-item comment-item" *ngIf="trip.comments">
                 <span class="label">კომენტარი</span>
                 <span class="value">{{ trip.comments }}</span>
               </div>
+            </div>
+
+            <!-- 💰 ფასის დეტალები -->
+            <div class="price-info-box" [class.is-negotiable]="isPriceNegotiable">
+
+              <!-- შეთანხმებით -->
+              <ng-container *ngIf="isPriceNegotiable">
+                <p class="price-info-title">🤝 ფასი შეთანხმებით</p>
+                <p class="price-info-text">
+                  მძღოლმა ფიქსირებული ფასი არ მიუთითა — ტრანსპორტირების ღირებულებაზე
+                  მძღოლთან თავად შეთანხმდებით.
+                </p>
+                <p class="price-info-text price-info-muted" *ngIf="hasRouteInfo">
+                  რეკომენდებული ტარიფი ამ მარშრუტზე:
+                  <strong>{{ recommendedPrice | number:'1.2-2' }} ₾/კგ</strong>
+                  (≈ {{ distanceKm }} კმ)
+                </p>
+              </ng-container>
+
+              <!-- ფიქსირებული ფასი -->
+              <ng-container *ngIf="!isPriceNegotiable">
+                <div class="price-info-row">
+                  <span class="price-info-label">მძღოლის ფასი:</span>
+                  <strong class="price-info-value">{{ trip.pricePerKg | number:'1.2-2' }} ₾/კგ</strong>
+                </div>
+
+                <ng-container *ngIf="hasRouteInfo">
+                  <div class="price-info-row">
+                    <span class="price-info-label">რეკომენდებული ფასი:</span>
+                    <span>{{ recommendedPrice | number:'1.2-2' }} ₾/კგ</span>
+                  </div>
+
+                  <div class="price-info-row">
+                    <span class="price-info-label">მაქსიმალური დასაშვები:</span>
+                    <span>{{ priceMax | number:'1.2-2' }} ₾/კგ</span>
+                  </div>
+
+                  <div class="price-info-row price-info-muted">
+                    <span class="price-info-label">მანძილი (სავარაუდო):</span>
+                    <span>≈ {{ distanceKm }} კმ</span>
+                  </div>
+
+                  <span class="price-tag" *ngIf="priceComparison === 'below'">👍 რეკომენდებულზე იაფია</span>
+                  <span class="price-tag" *ngIf="priceComparison === 'equal'">✓ რეკომენდებული ფასია</span>
+                  
+                </ng-container>
+
+                <div class="price-samples" *ngIf="sampleTotals.length > 0">
+                  <span class="price-info-label">სავარაუდო ღირებულება:</span>
+                  <span class="price-sample" *ngFor="let s of sampleTotals">
+                    {{ s.weight }} კგ ≈ {{ s.total | number:'1.2-2' }} ₾
+                  </span>
+                  <span class="price-info-muted">(მინიმალური საფასური {{ minTotalCharge }} ₾)</span>
+                </div>
+              </ng-container>
             </div>
           </div>
 
@@ -227,7 +286,7 @@
               <div class="contact-phone-icon">📞</div>
               <div>
                 <span>მძღოლის ტელეფონი</span>
-                <strong>{{ trip.senderPhone || trip.personalNumber || '—' }}</strong>
+                <strong>{{ trip.senderPhone || '—' }}</strong>
               </div>
             </div>
 

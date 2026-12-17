@@ -292,11 +292,11 @@
               <div class="stub-card__actions stub-card__actions--single">
                 <button *ngIf="offer.driverConfirmedComplete && !offer.senderConfirmedComplete" class="btn-accept"
                   (click)="confirmSenderComplete(offer)"
-                  [disabled]="confirmingSenderOfferId === offer._id || !hasMyPhoto(offer, 'delivery')">
+                  [disabled]="confirmingSenderOfferId === offer._id || !hasPhotoBy(offer, 'delivery', 'driver')">
                   {{ confirmingSenderOfferId === offer._id ? 'ინახება…' : '✅ ნივთი მივიღე' }}
                 </button>
-                <p class="hint" *ngIf="offer.driverConfirmedComplete && !offer.senderConfirmedComplete && !hasMyPhoto(offer, 'delivery')">
-                  📷 დადასტურებამდე ატვირთე ჩაბარების ფოტო
+                <p class="hint" *ngIf="offer.driverConfirmedComplete && !offer.senderConfirmedComplete && !hasPhotoBy(offer, 'delivery', 'driver')">
+                  📷 მძღოლის ჩაბარების ფოტოს მოლოდინშია
                 </p>
                 <p class="hint hint--wait" *ngIf="!offer.driverConfirmedComplete">
                   ⏳ მძღოლი ჯერ არ დაუსრულებია მიწოდებას
@@ -320,6 +320,7 @@
 
         <div class="stub-grid" *ngIf="!isLoadingTrips && driverTrips.length > 0">
           <article class="stub-card" *ngFor="let trip of driverTrips; let i = index"
+            id="trip-{{ trip._id }}"
             [class.stub-card--editing]="editingTripId === trip._id"
             [style.animation-delay.ms]="i * 60">
 

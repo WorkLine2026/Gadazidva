@@ -72,6 +72,7 @@ export class EditTripFormComponent implements OnInit, OnDestroy {
     const v = this.form.getRawValue();
     const payload: any = {
       departureDate: new Date(v.departureDate).toISOString(),
+      departureTime: String(v.departureDate).slice(11, 16),
       availableSpace: Number(v.availableSpace),
       comments: (v.comments || '').trim()
     };

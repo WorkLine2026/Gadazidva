@@ -10,6 +10,7 @@ import { Subject } from 'rxjs';
 import { takeUntil, finalize } from 'rxjs/operators';
 import { ParcelService, DriverTrip } from '../../services/Parcel.service';
 import { SmsVerificationService } from '../../services/smsverifikation.service';
+import { PricingService, RouteInfo } from '../../services/pricing.service';
 import { ChatModalImprovedComponent } from '../../chat/chat-modal-component/chat-modal-component';
 import { SeoService } from '../../services/seo.service';
 import { UserProfileModalComponent } from '../../profile-component/user-profile-modal-component/user-profile-modal-component';
@@ -39,6 +40,11 @@ export class TripDetailComponent implements OnInit, OnDestroy {
   isSendingPickupRequest = false;
   pickupRequestSent = false;
 
+  // 💰 ფასის დეტალები (იგივე ლოგიკა, რაც pickup-parcel-ში)
+  readonly SAMPLE_WEIGHTS: number[] = [5, 10, 20];
+  pricingLoaded = false;
+  routeInfo: RouteInfo = { status: 'incomplete' };
+
   // 🔔 Toast (alert-ის ნაცვლად) — შეიძლება ჰქონდეს მოქმედების ღილაკი
   toast: {
     text: string;
@@ -65,6 +71,7 @@ export class TripDetailComponent implements OnInit, OnDestroy {
     router: Router,
     private parcelService: ParcelService,
     private smsService: SmsVerificationService,
+    private pricing: PricingService,
     private cdr: ChangeDetectorRef,
     private vcRef: ViewContainerRef,
     private renderer: Renderer2,
@@ -191,6 +198,7 @@ export class TripDetailComponent implements OnInit, OnDestroy {
           if (res.success && res.data) {
             this.trip = res.data;
             this.setSeoForTrip(res.data);
+            this.loadPricing(res.data);
           } else {
             this.errorMessage = res.message || 'მგზავრობა ვერ მოიძებნა';
             this.seo.update({
@@ -231,10 +239,14 @@ export class TripDetailComponent implements OnInit, OnDestroy {
     const availableSpace = trip.availableSpace ?? '';
     const url = `https://ggzavna.ge/trip/${trip._id}`;
 
+    // 💰 „შეთანხმებით“ ფასზე description-ში ცარიელი „₾/კგ“ აღარ ჩანს
+    const negotiable = this.isPriceNegotiable;
+    const priceText = negotiable ? 'ფასი შეთანხმებით' : `ფასი: ${pricePerKg} ₾/კგ`;
+
     const title = `მგზავრობა ${from}-დან ${to}-ში — ტვირთის გადაზიდვა | გგზავნა`;
     const description =
       `მძღოლი მიემგზავრება ${from}-დან ${to}-ში და იღებს ამანათებს. ` +
-      `თავისუფალი ადგილი: ${availableSpace} კგ, ფასი: ${pricePerKg} ₾/კგ.`;
+      `თავისუფალი ადგილი: ${availableSpace} კგ, ${priceText}.`;
 
     this.seo.update({
       title,
@@ -253,12 +265,15 @@ export class TripDetailComponent implements OnInit, OnDestroy {
         { '@type': 'City', name: from },
         { '@type': 'City', name: to }
       ],
-      offers: {
-        '@type': 'Offer',
-        price: pricePerKg,
-        priceCurrency: 'GEL',
-        description: '₾/კგ ტარიფი'
-      }
+      // Offer მხოლოდ ფიქსირებულ ფასზე
+      ...(negotiable ? {} : {
+        offers: {
+          '@type': 'Offer',
+          price: pricePerKg,
+          priceCurrency: 'GEL',
+          description: '₾/კგ ტარიფი'
+        }
+      })
     });
 
     this.seo.setBreadcrumb([
@@ -513,17 +528,83 @@ export class TripDetailComponent implements OnInit, OnDestroy {
     return !!(this.trip as any)?.driverEmail;
   }
 
+  // ⚠️ პირადი ნომერი (personalNumber) აღარ გამოიყენება — მხოლოდ სატელეფონო ნომერი
   call(): void {
     if (!this.trip || this.isOwnTrip) return;
     if (!this.isBrowser) return;
 
-    const phone = this.trip?.senderPhone || (this.trip as any)?.personalNumber;
+    const phone = this.trip.senderPhone;
     if (!phone) return;
     window.location.href = `tel:${phone}`;
   }
 
   hasPhone(): boolean {
-    return !!(this.trip?.senderPhone || (this.trip as any)?.personalNumber);
+    return !!this.trip?.senderPhone;
+  }
+
+  // ===================== 💰 PRICING =====================
+
+  private loadPricing(trip: DriverTrip): void {
+    this.pricing.load()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          this.pricingLoaded = true;
+          this.routeInfo = this.pricing.getRouteInfo(trip.from, trip.to);
+          this.cdr.detectChanges();
+        },
+        error: () => {
+          // ტარიფების გარეშეც გვერდი მუშაობს, უბრალოდ დამატებითი ბლოკი არ ჩანს
+          this.pricingLoaded = false;
+        }
+      });
+  }
+
+  get hasRouteInfo(): boolean {
+    return this.pricingLoaded && this.routeInfo.status === 'known';
+  }
+
+  get recommendedPrice(): number | null {
+    return this.hasRouteInfo ? (this.routeInfo.recommendedPerKg ?? null) : null;
+  }
+
+  get distanceKm(): number | null {
+    return this.hasRouteInfo ? (this.routeInfo.distanceKm ?? null) : null;
+  }
+
+  get priceMax(): number {
+    return this.pricing.MAX_PRICE_PER_KG;
+  }
+
+  get minTotalCharge(): number {
+    return this.pricing.config ? this.pricing.config.minTotalCharge : 5;
+  }
+
+  get currentPrice(): number | null {
+    if (this.isPriceNegotiable) return null;
+    return Number(this.trip?.pricePerKg);
+  }
+
+  /** 'below' | 'above' | 'equal' | null — მძღოლის ფასი რეკომენდებულთან შედარებით */
+  get priceComparison(): 'below' | 'above' | 'equal' | null {
+    const rec = this.recommendedPrice;
+    const cur = this.currentPrice;
+    if (rec === null || cur === null) return null;
+    if (Math.abs(cur - rec) < 0.005) return 'equal';
+    return cur < rec ? 'below' : 'above';
+  }
+
+  /** სავარაუდო ღირებულება: წონა → ჯამი (მხოლოდ იმ წონებზე, რაც თავისუფალ ადგილში ეტევა) */
+  get sampleTotals(): { weight: number; total: number }[] {
+    const price = this.currentPrice;
+    if (price === null || !this.pricingLoaded) return [];
+
+    const space = Number(this.trip?.availableSpace) || Infinity;
+
+    return this.SAMPLE_WEIGHTS
+      .filter(w => w <= space)
+      .map(weight => ({ weight, total: this.pricing.estimateTotal(weight, price) }))
+      .filter((s): s is { weight: number; total: number } => s.total !== null);
   }
 
   // ===================== 🧰 HELPERS =====================

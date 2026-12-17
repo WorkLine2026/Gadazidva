@@ -8,12 +8,12 @@ import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject } from 'rxjs';
 import { takeUntil, finalize } from 'rxjs/operators';
-import { ParcelService, ParcelRequest, AcceptedShipping, DriverTrip } from '../../services/Parcel.service';
+// 🆕 ParcelSize დაემატა
+import { ParcelService, ParcelRequest, AcceptedShipping, DriverTrip, ParcelSize } from '../../services/Parcel.service';
 import { SmsVerificationService } from '../../services/smsverifikation.service';
 import { ChatModalImprovedComponent } from '../../chat/chat-modal-component/chat-modal-component';
 import { SeoService } from '../../services/seo.service'; // ⬅️ SEO — დააზუსტე გზა შენი ფოლდერების მიხედვით
-import { UserProfileModalComponent } from '../../profile-component/user-profile-modal-component/user-profile-modal-component'; 
- // 👤 პროფილი
+import { UserProfileModalComponent } from '../../profile-component/user-profile-modal-component/user-profile-modal-component'; // 👤 პროფილი
 
 
 type RequestStatus = 'pending' | 'accepted' | 'in-transit' | 'delivered';
@@ -55,6 +55,14 @@ export class RequestDetailComponent implements OnInit, OnDestroy {
 
   isSendingPickupRequest = false;
   pickupRequestSent = false;
+
+  // 🆕 📏 ზომის ლეიბლები (იგივე, რაც send-parcel-ში sizeOptions)
+  private readonly sizeMeta: Record<ParcelSize, { label: string; icon: string }> = {
+    small:  { label: 'პატარა',      icon: '✉️' },
+    medium: { label: 'საშუალო',     icon: '👟' },
+    large:  { label: 'დიდი',        icon: '🧳' },
+    xlarge: { label: 'ძალიან დიდი', icon: '📦' }
+  };
 
   @ViewChild('chatPortal') chatPortalTemplate!: TemplateRef<any>;
   private chatPortalView: EmbeddedViewRef<any> | null = null;
@@ -457,18 +465,26 @@ export class RequestDetailComponent implements OnInit, OnDestroy {
       });
   }
 
-  // ⬅️ SEO — აყენებს title/description/OG/JSON-LD მარშრუტის მიხედვით
+  // 🆕 ⬅️ SEO — აყენებს title/description/OG/JSON-LD მარშრუტის, ზომისა და გაგზავნის ფასის მიხედვით
   private setSeoForRequest(request: ParcelRequest): void {
     const from = request.from || '';
     const to = request.to || '';
     const weight = request.weight ?? '';
-    const value = request.value ?? '';
     const url = `https://ggzavna.ge/request/${request._id}`;
+
+    const negotiable = request.priceMode === 'negotiable' || request.offeredPrice == null;
+    const sizeLabel = request.size ? this.sizeMeta[request.size]?.label : '';
+
+    const details = [
+      `წონა: ${weight} კგ`,
+      sizeLabel ? `ზომა: ${sizeLabel}` : '',
+      negotiable ? 'ფასი: შეთანხმებით' : `ფასი: ${request.offeredPrice} ₾`
+    ].filter(Boolean).join(', ');
 
     const title = `ამანათის გაგზავნა ${from}-დან ${to}-ში — ${weight} კგ | გგზავნა`;
     const description =
       `გააგზავნეთ ამანათი ${from}-დან ${to}-ში სწრაფად და უსაფრთხოდ. ` +
-      `წონა: ${weight} კგ, ღირებულება: ${value} ₾. იპოვეთ სანდო მძღოლი გგზავნაზე.`;
+      `${details}. იპოვეთ სანდო მძღოლი გგზავნაზე.`;
 
     this.seo.update({
       title,
@@ -478,7 +494,7 @@ export class RequestDetailComponent implements OnInit, OnDestroy {
       type: 'article'
     });
 
-    this.seo.setJsonLd({
+    const jsonLd: Record<string, any> = {
       '@context': 'https://schema.org',
       '@type': 'Service',
       serviceType: 'ამანათის გადაზიდვა',
@@ -486,13 +502,19 @@ export class RequestDetailComponent implements OnInit, OnDestroy {
       areaServed: [
         { '@type': 'City', name: from },
         { '@type': 'City', name: to }
-      ],
-      offers: {
+      ]
+    };
+
+    // ფასი JSON-LD-ში მხოლოდ მაშინ, როცა რეალური ფასია (არა „შეთანხმებით")
+    if (!negotiable) {
+      jsonLd['offers'] = {
         '@type': 'Offer',
-        price: value,
+        price: request.offeredPrice,
         priceCurrency: 'GEL'
-      }
-    });
+      };
+    }
+
+    this.seo.setJsonLd(jsonLd);
 
     this.seo.setBreadcrumb([
       { name: 'მთავარი', url: 'https://ggzavna.ge/' },
@@ -657,6 +679,25 @@ export class RequestDetailComponent implements OnInit, OnDestroy {
       'delivered': '📍'
     };
     return icons[status || ''] || '❓';
+  }
+
+  // 🆕 ზომის ლეიბლი ხატულით (მაგ.: „✉️ პატარა")
+  getSizeLabel(size?: ParcelSize): string {
+    const meta = size ? this.sizeMeta[size] : undefined;
+    return meta ? `${meta.icon} ${meta.label}` : '';
+  }
+
+  // 🆕 ფასი „შეთანხმებით"-ა (ძველ განცხადებებზეც, სადაც offeredPrice არ არის)
+  get isPriceNegotiable(): boolean {
+    const r = this.originalRequest;
+    return !!r && (r.priceMode === 'negotiable' || r.offeredPrice == null);
+  }
+
+  // 🆕 გაგზავნის ფასის ტექსტი შაბლონისთვის
+  get priceLabel(): string {
+    const r = this.originalRequest;
+    if (!r) return '—';
+    return this.isPriceNegotiable ? 'შეთანხმებით' : `${r.offeredPrice} ₾`;
   }
 
   get originalRequest(): ParcelRequest | null {

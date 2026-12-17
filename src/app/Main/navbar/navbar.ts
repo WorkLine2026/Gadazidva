@@ -25,6 +25,8 @@ import {
   SocketNotificationService
 } from '../../services/Socketnotification.service';
 
+import { ParcelExpiryDialog } from '../../chat/parcel-expiry-dialog/parcel-expiry-dialog';
+
 /**
  * უნდა ემთხვეოდეს navbar.scss-ის @media (max-width: 960px)-ს.
  */
@@ -45,7 +47,7 @@ interface NavAction {
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, ParcelExpiryDialog],
   templateUrl: './navbar.html',
   styleUrl: './navbar.scss',
   encapsulation: ViewEncapsulation.ShadowDom
@@ -89,6 +91,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
   currentUser: UserProfile | null = null;
 
   isNotifOpen = false;
+  expandedNotificationId: string | null = null;
   notifications: NotificationData[] = [];
   unreadCount = 0;
 
@@ -282,11 +285,57 @@ export class NavbarComponent implements OnInit, OnDestroy {
     }
 
     this.isNotifOpen = false;
+    this.expandedNotificationId = null;
     this.cdr.detectChanges();
   }
 
   onNotificationClick(item: NotificationData): void {
-    this.go(this.profilePath);
+    const key = this.notificationKey(item);
+    this.expandedNotificationId = this.expandedNotificationId === key ? null : key;
+  }
+
+  isNotificationExpanded(item: NotificationData): boolean {
+    return this.expandedNotificationId === this.notificationKey(item);
+  }
+
+  notificationActionLabel(item: NotificationData): string | null {
+    if (item.type === 'parcel_expiring' || item.type === 'parcel_expired') {
+      return 'განცხადების თარიღის შეცვლა';
+    }
+    if (item.type === 'trip_expiring' || item.type === 'trip_expired') {
+      return 'მგზავრობის თარიღის შეცვლა';
+    }
+    if (item.type === 'parcel_deleted' || item.type === 'trip_deleted') {
+      return null;
+    }
+    return 'პროფილზე გადასვლა';
+  }
+
+  onNotificationAction(item: NotificationData, event: Event): void {
+    event.stopPropagation();
+    this.closeMenu();
+    this.closeNotifications();
+
+    if (item.type === 'parcel_expiring' || item.type === 'parcel_expired') {
+      this.router.navigate(['/senderProfile'], {
+        queryParams: item.parcelId ? { editParcel: item.parcelId } : undefined
+      });
+      return;
+    }
+
+    if (item.type === 'trip_expiring' || item.type === 'trip_expired') {
+      this.router.navigate(['/driverProfile'], {
+        queryParams: item.tripId ? { editTrip: item.tripId } : undefined
+      });
+      return;
+    }
+
+    if (item.type === 'parcel_deleted' || item.type === 'trip_deleted') return;
+    this.goToProfile();
+  }
+
+  private notificationKey(item: NotificationData): string {
+    return item._id || `${item.type}:${item.createdAt || item.timestamp || item.title}`;
   }
 
   clearAllNotifications(): void {
@@ -307,25 +356,27 @@ export class NavbarComponent implements OnInit, OnDestroy {
       case 'pickup_offer':
       case 'trip_pickup_request':
         return 'box';
-
       case 'pickup_offer_accepted':
       case 'trip_pickup_request_accepted':
       case 'pickup_offer_sender_confirmed':
         return 'check';
-
       case 'pickup_offer_rejected':
       case 'trip_pickup_request_rejected':
         return 'x';
-
       case 'pickup_offer_driver_completed':
         return 'flag';
-
+      case 'parcel_expiring':
+      case 'parcel_expired':
+      case 'trip_expiring':
+      case 'trip_expired':
+        return 'clock';
+      case 'parcel_deleted':
+      case 'trip_deleted':
+        return 'trash';
       case 'trip':
         return 'truck';
-
       case 'message':
         return 'chat';
-
       default:
         return 'bell';
     }
@@ -337,23 +388,23 @@ export class NavbarComponent implements OnInit, OnDestroy {
     switch (type) {
       case 'pickup_offer':
       case 'trip_pickup_request':
+      case 'parcel_expiring':
+      case 'trip_expiring':
         return 'orange';
-
       case 'pickup_offer_accepted':
       case 'trip_pickup_request_accepted':
       case 'pickup_offer_sender_confirmed':
         return 'teal';
-
       case 'pickup_offer_rejected':
       case 'trip_pickup_request_rejected':
+      case 'parcel_expired':
+      case 'trip_expired':
+      case 'trip_deleted':
         return 'red';
-
       case 'message':
         return 'blue';
-
       case 'trip':
         return 'green';
-
       default:
         return 'navy';
     }

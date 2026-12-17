@@ -74,6 +74,7 @@ export interface DriverTrip {
   from: string;
   to: string;
   departureDate: string;
+  departureTime?: string;
   availableSpace?: number;
   pricePerKg?: number;
   personalNumber?: string;

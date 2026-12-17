@@ -45,8 +45,11 @@ export interface Conversation {
 
 export interface NotificationData {
   _id?: string;
-
   seen?: boolean;
+  read?: boolean;
+  isRead?: boolean;
+  createdAt?: Date | string;
+  timestamp?: Date | string;
 
   type:
     | 'request'
@@ -58,18 +61,22 @@ export interface NotificationData {
     | 'pickup_offer_rejected'
     | 'pickup_offer_driver_completed'
     | 'pickup_offer_sender_confirmed'
-    | 'trip_pickup_request'           // ✅ ახალი — მიდის მძღოლთან, როცა გამგზავნი აგზავნის მოთხოვნას
-    | 'trip_pickup_request_accepted'  // ✅ ახალი — მიდის გამომგზავნთან, თუ მძღოლმა დაათანხმა
-    | 'trip_pickup_request_rejected'; // ✅ ახალი — მიდის გამომგზავნთან, თუ მძღოლმა უარყო
+    | 'trip_pickup_request'
+    | 'trip_pickup_request_accepted'
+    | 'trip_pickup_request_rejected'
+    | 'parcel_expiring'
+    | 'parcel_expired'
+    | 'parcel_deleted'
+    | 'trip_expiring'
+    | 'trip_expired'
+    | 'trip_deleted';
 
   title: string;
   body: string;
-
   requestId?: string;
   tripId?: string;
   offerId?: string;
   parcelId?: string;
-
   data?: any;
 }
 
@@ -3507,3 +3514,4 @@ ensureConnected(): void {
   }
 }
 }
+

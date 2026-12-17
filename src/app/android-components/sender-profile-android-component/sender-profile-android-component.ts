@@ -492,8 +492,8 @@ export class SenderProfileAndroidComponent implements OnInit, OnDestroy {
   }
 
   confirmSenderComplete(offer: PickupOffer): void {
-    if (!this.hasMyPhoto(offer, 'delivery')) {
-      this.showToast('📷 დადასტურებამდე გადაუღე ჩაბარების ფოტო', 'err');
+    if (!this.hasDriverPhoto(offer, 'delivery')) {
+      this.showToast('📷 მძღოლის ჩაბარების ფოტოს მოლოდინშია', 'err');
       return;
     }
 
@@ -526,6 +526,10 @@ export class SenderProfileAndroidComponent implements OnInit, OnDestroy {
   // ============================================================
   hasMyPhoto(offer: PickupOffer, stage: 'pickup' | 'delivery'): boolean {
     return !!offer.handoverPhotos?.some(p => p.stage === stage && p.by === 'sender');
+  }
+
+  hasDriverPhoto(offer: PickupOffer, stage: 'pickup' | 'delivery'): boolean {
+    return !!offer.handoverPhotos?.some(p => p.stage === stage && p.by === 'driver');
   }
 
   onPhotosChanged(offer: PickupOffer, photos: HandoverPhoto[]): void {
