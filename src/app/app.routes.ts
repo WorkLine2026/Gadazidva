@@ -32,6 +32,7 @@ import { nativeOnlyMatch, webOnlyMatch } from './guards/platform.guards';
 
 // SEO landing გვერდები
 import { landingRoutes } from '../app/seo/landing.routes';
+import { PrivacyPolicyComponent } from './Main/privacy-policy-component/privacy-policy-component';
 
 export const routes: Routes = [
   { path: '', component: HomeComponent },
@@ -73,6 +74,7 @@ export const routes: Routes = [
   ...adminRoutes,
   { path: 'listing', component: AllListingsComponent },
   { path: 'support', component: SupprotTeam },
+  { path: 'privacy-policy', component: PrivacyPolicyComponent },
 
   // SEO landing გვერდები (ყოველთვის '**'-მდე!)
   ...landingRoutes,

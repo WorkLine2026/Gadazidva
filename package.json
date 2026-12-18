@@ -5,6 +5,9 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
+    "build:mobile": "ng build --configuration mobile",
+    "sync:android": "npm run build:mobile && cap sync android",
+    "sync:ios": "npm run build:mobile && cap sync ios",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "serve:ssr:gadazidva": "node dist/gadazidva/server/server.mjs"

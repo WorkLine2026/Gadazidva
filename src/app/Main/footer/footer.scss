@@ -485,6 +485,7 @@
   /* ===== ქვედა ზოლი ===== */
   .ft-bottom {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
@@ -500,6 +501,27 @@
 
     .credit {
       color: var(--muted);
+    }
+
+    /* Privacy Policy / წესები */
+    .ft-legal {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+
+      a {
+        color: var(--paper);
+        opacity: 0.85;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        transition: color 0.2s ease, opacity 0.2s ease;
+
+        &:hover {
+          color: var(--orange);
+          opacity: 1;
+        }
+      }
     }
 
     /* TOP.GE რეიტინგის ბეჯი */
@@ -544,7 +566,6 @@
     }
 
     @media (max-width: 700px) {
-      flex-wrap: wrap;
       justify-content: center;
       text-align: center;
     }

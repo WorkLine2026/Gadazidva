@@ -1,0 +1,65 @@
+html,
+body {
+  min-width: 320px;
+  min-height: 100%;
+  margin: 0;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  overscroll-behavior-x: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+app-root {
+  display: block;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+img,
+video,
+canvas {
+  max-width: 100%;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+main.native-app-padding {
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  padding-left: env(safe-area-inset-left, 0px);
+  overflow-x: clip;
+  overscroll-behavior-y: contain;
+}
+
+main.native-app-padding :is(input, select, textarea) {
+  font-size: max(16px, 1em);
+}
+
+app-pushnofication {
+  position: fixed;
+  top: 25px;
+  right: 20px;
+  z-index: 99999;
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  app-pushnofication {
+    top: calc(env(safe-area-inset-top, 0px) + 12px);
+    right: 12px;
+    left: 12px;
+  }
+}
