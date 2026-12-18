@@ -172,8 +172,8 @@
             <b>{{ req.weight }} კგ</b>
           </div>
           <div class="stat">
-            <small>ღირებულება</small>
-            <b>{{ formatPrice(req.value) }}</b>
+            <small>გაგზავნის ფასი</small>
+            <b>{{ req.priceMode === 'negotiable' || req.offeredPrice == null ? 'შეთანხმებით' : formatPrice(req.offeredPrice) }}</b>
           </div>
         </div>
 
